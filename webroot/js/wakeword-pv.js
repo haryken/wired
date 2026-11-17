@@ -46,7 +46,7 @@ async function RestartVic() {
     show('showDuringVicRestart');
     await fetch('/api/extra/restartvic', { method: 'POST' });
     hide('showDuringVicRestart');
-    tabsEl.style.display = 'flex';
+    tabsEl.style.display = '';
     document.querySelectorAll('.tab-content').forEach(c => c.style.display = '');
     if (activePanel) activePanel.classList.add('active');
 }

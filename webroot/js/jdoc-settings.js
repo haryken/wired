@@ -341,6 +341,7 @@ function showBotSection(id) {
     else if (typeof stimStop === 'function') stimStop();
     if (id === 'bot-stats' && typeof statsRefresh === 'function') statsRefresh();
     if (id === 'bot-wifi-setup' && typeof loadWifiSetupMode === 'function') loadWifiSetupMode();
+    if (id === 'bot-remote' && typeof ctrlRemoteRefresh === 'function') ctrlRemoteRefresh();
     if (id === 'bot-alexa' && typeof alexaRefresh === 'function') alexaRefresh();
     if (id === 'bot-conv') {
         if (typeof loadConversationMode === 'function') loadConversationMode();

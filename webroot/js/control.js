@@ -3,13 +3,91 @@ let ctrlMoving = false;
 
 function setControlStatus(msg) {
     const el = document.getElementById('controlStatus');
-    if (el) el.innerHTML = `<p>${msg}</p>`;
+    if (!el) return;
+    if (!msg) {
+        el.innerHTML = '';
+        el.hidden = true;
+        return;
+    }
+    el.hidden = false;
+    el.innerHTML = `<p>${msg}</p>`;
+}
+
+function ctrlHelpOpen() {
+    const m = document.getElementById('ctrlHelpModal');
+    if (m) m.hidden = false;
+}
+
+function ctrlHelpClose() {
+    const m = document.getElementById('ctrlHelpModal');
+    if (m) m.hidden = true;
+}
+
+function ctrlHelpBackdrop(ev) {
+    if (ev && ev.target && ev.target.id === 'ctrlHelpModal') ctrlHelpClose();
+}
+
+function ctrlRemoteHelpToggle(btn) {
+    const card = btn && btn.closest ? btn.closest('[data-remote-panel]') : null;
+    const box = card && card.querySelector('.ctrl-remote-explain');
+    if (!box) return;
+    const open = box.hasAttribute('hidden');
+    if (open) box.removeAttribute('hidden');
+    else box.setAttribute('hidden', '');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const more = (typeof t === 'function') ? t('ctrl.remote_more', 'Chi tiết') : 'Chi tiết';
+    const less = (typeof t === 'function') ? t('ctrl.remote_less', 'Thu gọn') : 'Thu gọn';
+    btn.textContent = open ? less : more;
+}
+
+document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    const m = document.getElementById('ctrlHelpModal');
+    if (m && !m.hidden) ctrlHelpClose();
+});
+
+let ctrlDriveMode = 'pad';
+
+function ctrlSetDriveMode(mode) {
+    ctrlDriveMode = (mode === 'joy') ? 'joy' : 'pad';
+    try { localStorage.setItem('wireos_ctrl_drive_mode', ctrlDriveMode); } catch (_) {}
+
+    const grid = document.getElementById('ctrlGrid');
+    const drive = document.getElementById('ctrlDrive');
+    const padBtn = document.getElementById('ctrlModePadBtn');
+    const joyBtn = document.getElementById('ctrlModeJoyBtn');
+    const hint = document.getElementById('ctrlPadHint');
+
+    if (grid) grid.hidden = ctrlDriveMode !== 'pad';
+    if (drive) drive.hidden = ctrlDriveMode !== 'joy';
+    if (padBtn) padBtn.classList.toggle('is-active', ctrlDriveMode === 'pad');
+    if (joyBtn) joyBtn.classList.toggle('is-active', ctrlDriveMode === 'joy');
+
+    if (hint) {
+        const key = ctrlDriveMode === 'joy' ? 'ctrl.pad_hint_joy' : 'ctrl.pad_hint_grid';
+        const fallback = ctrlDriveMode === 'joy'
+            ? 'Kéo joystick để tới / lùi / rẽ — thả tay là dừng.'
+            : 'Giữ nút để chạy — thả tay là dừng.';
+        hint.setAttribute('data-i18n', key);
+        hint.textContent = (typeof t === 'function') ? t(key, fallback) : fallback;
+    }
+
+    if (ctrlDriveMode !== 'joy' && typeof ctrlJoyReset === 'function') {
+        ctrlJoyReset(true);
+    }
+    ctrlSetDriveEnabled(!!ctrlAssumed);
 }
 
 function ctrlSetDriveEnabled(on) {
     document.querySelectorAll('#control .ctrl-btn').forEach((b) => {
         b.disabled = !on;
     });
+    const joy = document.getElementById('ctrlJoy');
+    if (joy) {
+        const joyOn = !!on && ctrlDriveMode === 'joy';
+        joy.classList.toggle('is-disabled', !joyOn);
+        if (!joyOn && typeof ctrlJoyReset === 'function') ctrlJoyReset(true);
+    }
     const mirror = document.getElementById('ctrlMirrorSwitch');
     if (mirror) {
         mirror.disabled = !on;
@@ -118,10 +196,156 @@ function ctrlStop(ev) {
 function ctrlStopAll(ev) {
     if (ev) ev.preventDefault();
     ctrlMoving = false;
+    if (typeof ctrlJoyReset === 'function') ctrlJoyReset(true);
     if (!ctrlAssumed) return;
     ctrlWheels(0, 0);
     ctrlLift(0);
     ctrlHead(0);
+}
+
+/* Circular drive joystick — maps stick XY → left/right wheel speeds. */
+const CTRL_JOY_MAX = 150;
+const CTRL_JOY_DEAD = 0.12;
+const CTRL_JOY_SEND_MS = 60;
+
+let ctrlJoyActive = false;
+let ctrlJoyPointerId = null;
+let ctrlJoyLastSent = 0;
+let ctrlJoyPending = null;
+let ctrlJoyLastLw = 0;
+let ctrlJoyLastRw = 0;
+
+function ctrlJoyClamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+}
+
+function ctrlJoySetKnob(nx, ny) {
+    const knob = document.getElementById('ctrlJoyKnob');
+    const joy = document.getElementById('ctrlJoy');
+    if (!knob || !joy) return;
+    const maxPx = joy.clientWidth * 0.28;
+    knob.style.transform = `translate(${nx * maxPx}px, ${ny * maxPx}px)`;
+}
+
+function ctrlJoySend(lw, rw, force) {
+    const now = Date.now();
+    if (!force && now - ctrlJoyLastSent < CTRL_JOY_SEND_MS) {
+        ctrlJoyPending = { lw, rw };
+        return;
+    }
+    ctrlJoyLastSent = now;
+    ctrlJoyPending = null;
+    if (lw === ctrlJoyLastLw && rw === ctrlJoyLastRw && !force) return;
+    ctrlJoyLastLw = lw;
+    ctrlJoyLastRw = rw;
+    ctrlWheels(lw, rw);
+}
+
+function ctrlJoyFlushPending() {
+    if (!ctrlJoyPending) return;
+    const p = ctrlJoyPending;
+    ctrlJoyPending = null;
+    ctrlJoySend(p.lw, p.rw, true);
+}
+
+function ctrlJoyFromNorm(nx, ny) {
+    const mag = Math.hypot(nx, ny);
+    if (mag < CTRL_JOY_DEAD) {
+        ctrlMoving = false;
+        ctrlJoySend(0, 0, true);
+        return;
+    }
+    const scale = Math.min(1, mag);
+    const ux = nx / mag;
+    const uy = ny / mag;
+    // Screen Y down → reverse so stick up = forward.
+    const forward = (-uy) * scale * CTRL_JOY_MAX;
+    const turn = ux * scale * CTRL_JOY_MAX;
+    let lw = Math.round(forward + turn);
+    let rw = Math.round(forward - turn);
+    lw = ctrlJoyClamp(lw, -CTRL_JOY_MAX, CTRL_JOY_MAX);
+    rw = ctrlJoyClamp(rw, -CTRL_JOY_MAX, CTRL_JOY_MAX);
+    ctrlMoving = true;
+    ctrlJoySend(lw, rw, false);
+}
+
+function ctrlJoyNormFromEvent(ev) {
+    const joy = document.getElementById('ctrlJoy');
+    if (!joy) return { nx: 0, ny: 0 };
+    const rect = joy.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = ev.clientX - cx;
+    let dy = ev.clientY - cy;
+    const maxR = Math.min(rect.width, rect.height) * 0.42;
+    const mag = Math.hypot(dx, dy) || 1;
+    if (mag > maxR) {
+        dx = (dx / mag) * maxR;
+        dy = (dy / mag) * maxR;
+    }
+    return { nx: dx / maxR, ny: dy / maxR };
+}
+
+function ctrlJoyReset(sendStop) {
+    ctrlJoyActive = false;
+    ctrlJoyPointerId = null;
+    ctrlJoyPending = null;
+    ctrlJoySetKnob(0, 0);
+    const joy = document.getElementById('ctrlJoy');
+    if (joy) joy.classList.remove('is-active');
+    if (sendStop) {
+        ctrlMoving = false;
+        ctrlJoyLastLw = 0;
+        ctrlJoyLastRw = 0;
+        if (ctrlAssumed) ctrlWheels(0, 0);
+    }
+}
+
+function ctrlJoyOnPointerDown(ev) {
+    if (!ctrlAssumed) {
+        setControlStatus('Cần chiếm quyền trước. (Assume control first.)');
+        return;
+    }
+    const joy = document.getElementById('ctrlJoy');
+    if (!joy || joy.classList.contains('is-disabled')) return;
+    ev.preventDefault();
+    ctrlJoyActive = true;
+    ctrlJoyPointerId = ev.pointerId;
+    joy.classList.add('is-active');
+    try { joy.setPointerCapture(ev.pointerId); } catch (_) {}
+    const { nx, ny } = ctrlJoyNormFromEvent(ev);
+    ctrlJoySetKnob(nx, ny);
+    ctrlJoyFromNorm(nx, ny);
+}
+
+function ctrlJoyOnPointerMove(ev) {
+    if (!ctrlJoyActive || ev.pointerId !== ctrlJoyPointerId) return;
+    ev.preventDefault();
+    const { nx, ny } = ctrlJoyNormFromEvent(ev);
+    ctrlJoySetKnob(nx, ny);
+    ctrlJoyFromNorm(nx, ny);
+}
+
+function ctrlJoyOnPointerUp(ev) {
+    if (ev && ctrlJoyPointerId != null && ev.pointerId !== ctrlJoyPointerId) return;
+    if (ev) ev.preventDefault();
+    ctrlJoyFlushPending();
+    ctrlJoyReset(true);
+}
+
+function ctrlJoyInit() {
+    const joy = document.getElementById('ctrlJoy');
+    if (!joy || joy.dataset.joyReady) return;
+    joy.dataset.joyReady = '1';
+    joy.addEventListener('pointerdown', ctrlJoyOnPointerDown);
+    joy.addEventListener('pointermove', ctrlJoyOnPointerMove);
+    joy.addEventListener('pointerup', ctrlJoyOnPointerUp);
+    joy.addEventListener('pointercancel', ctrlJoyOnPointerUp);
+    joy.addEventListener('lostpointercapture', ctrlJoyOnPointerUp);
+    // Flush throttled wheel commands when stick held still near edge.
+    setInterval(() => {
+        if (ctrlJoyActive) ctrlJoyFlushPending();
+    }, CTRL_JOY_SEND_MS);
 }
 
 function ctrlLiftHold(speed, ev) {
@@ -537,12 +761,18 @@ let ctrlProcessedAudioBlob = null;
 document.addEventListener('DOMContentLoaded', () => {
     const fileInput = document.getElementById('ctrlAudioFile');
     if (!fileInput) return;
+    const nameEl = document.getElementById('ctrlAudioFileName');
+    const noFileLabel = () => (typeof t === 'function' ? t('ctrl.no_file', 'Chưa chọn file') : 'Chưa chọn file');
     fileInput.addEventListener('change', async () => {
         ctrlProcessedAudioBlob = null;
         const sendBtn = document.getElementById('ctrlAudioSendBtn');
-        if (sendBtn) sendBtn.style.display = 'none';
-        if (!fileInput.files.length) return;
+        if (sendBtn) sendBtn.hidden = true;
+        if (!fileInput.files.length) {
+            if (nameEl) nameEl.textContent = noFileLabel();
+            return;
+        }
         const file = fileInput.files[0];
+        if (nameEl) nameEl.textContent = file.name;
         try {
             setControlStatus('Đang xử lý WAV… (Processing WAV…)');
             const arrayBuffer = await file.arrayBuffer();
@@ -573,7 +803,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (prev) {
                 prev.src = URL.createObjectURL(ctrlProcessedAudioBlob);
             }
-            if (sendBtn) sendBtn.style.display = 'inline-block';
+            if (sendBtn) sendBtn.hidden = false;
             setControlStatus('WAV sẵn sàng — bấm Gửi file. (Ready — Send Audio.)');
         } catch (e) {
             setControlStatus(`Lỗi xử lý audio: ${e.message}`);
@@ -636,35 +866,31 @@ async function ctrlSendAudio() {
 
 let ctrlRemotePoll = null;
 
+function ctrlRemotePanels() {
+    return Array.from(document.querySelectorAll('[data-remote-panel]'));
+}
+
 function ctrlRemoteSetButtons(on) {
-    const onBtn = document.getElementById('ctrlRemoteOnBtn');
-    const offBtn = document.getElementById('ctrlRemoteOffBtn');
-    const panel = document.getElementById('ctrlRemotePanel');
-    if (onBtn) onBtn.classList.toggle('is-active', !!on);
-    if (offBtn) offBtn.classList.toggle('is-active', !on);
-    if (panel) panel.classList.toggle('is-on', !!on);
+    ctrlRemotePanels().forEach((panel) => {
+        const onBtn = panel.querySelector('[data-remote-on]');
+        const offBtn = panel.querySelector('[data-remote-off]');
+        if (onBtn) onBtn.classList.toggle('is-active', !!on);
+        if (offBtn) offBtn.classList.toggle('is-active', !on);
+        panel.classList.toggle('is-on', !!on);
+    });
 }
 
 function ctrlRemoteSetUI(st) {
-    const box = document.getElementById('ctrlRemoteBox');
-    const url = document.getElementById('ctrlRemoteURL');
-    const status = document.getElementById('ctrlRemoteStatus');
-    if (!box || !url || !status) return;
+    const panels = ctrlRemotePanels();
+    if (!panels.length) return;
 
     const busy = !!(st && (st.phase === 'downloading' || st.phase === 'starting'));
     const on = !!(st && (st.enabled || busy || st.phase === 'ready') && st.phase !== 'error' && st.phase !== 'idle');
     ctrlRemoteSetButtons(on);
-    box.hidden = !on && !(st && st.phase === 'error');
 
-    if (st && st.url) {
-        url.value = st.url;
-        box.hidden = false;
-    } else if (!on) {
-        url.value = '';
-    }
-
-    status.classList.remove('is-ready', 'is-error');
     let msg = '';
+    let ready = false;
+    let err = false;
     if (!st || st.phase === 'idle') {
         msg = '';
     } else if (st.phase === 'downloading') {
@@ -673,14 +899,33 @@ function ctrlRemoteSetUI(st) {
         msg = 'Đang tạo link công khai…';
     } else if (st.phase === 'ready') {
         msg = 'Đang bật — link không tự hết hạn (tắt bằng nút Tắt).';
-        status.classList.add('is-ready');
+        ready = true;
     } else if (st.phase === 'error') {
         msg = st.error || 'Lỗi';
-        status.classList.add('is-error');
-        box.hidden = false;
+        err = true;
         ctrlRemoteSetButtons(false);
     }
-    status.textContent = msg;
+
+    panels.forEach((panel) => {
+        const box = panel.querySelector('[data-remote-box]');
+        const url = panel.querySelector('[data-remote-url]');
+        const status = panel.querySelector('[data-remote-status]');
+        if (!box || !url || !status) return;
+
+        box.hidden = !on && !err;
+        if (st && st.url) {
+            url.value = st.url;
+            box.hidden = false;
+        } else if (!on) {
+            url.value = '';
+        }
+        if (err) box.hidden = false;
+
+        status.classList.remove('is-ready', 'is-error');
+        if (ready) status.classList.add('is-ready');
+        if (err) status.classList.add('is-error');
+        status.textContent = msg;
+    });
 }
 
 async function ctrlRemoteRefresh() {
@@ -707,16 +952,18 @@ function ctrlRemoteStartPoll() {
 }
 
 async function ctrlRemoteToggle(on) {
-    const status = document.getElementById('ctrlRemoteStatus');
-    const box = document.getElementById('ctrlRemoteBox');
     try {
         if (on) {
             ctrlRemoteSetButtons(true);
-            if (box) box.hidden = false;
-            if (status) {
-                status.classList.remove('is-ready', 'is-error');
-                status.textContent = 'Đang bật…';
-            }
+            ctrlRemotePanels().forEach((panel) => {
+                const box = panel.querySelector('[data-remote-box]');
+                const status = panel.querySelector('[data-remote-status]');
+                if (box) box.hidden = false;
+                if (status) {
+                    status.classList.remove('is-ready', 'is-error');
+                    status.textContent = 'Đang bật…';
+                }
+            });
             const res = await fetch('/api/mods/Control/remote-enable', { method: 'POST' });
             const st = await res.json();
             ctrlRemoteSetUI(st);
@@ -733,19 +980,35 @@ async function ctrlRemoteToggle(on) {
             }
         }
     } catch (e) {
-        if (status) {
-            status.classList.add('is-error');
-            status.textContent = 'Lỗi mạng: ' + e.message;
-        }
+        ctrlRemotePanels().forEach((panel) => {
+            const status = panel.querySelector('[data-remote-status]');
+            if (status) {
+                status.classList.add('is-error');
+                status.textContent = 'Lỗi mạng: ' + e.message;
+            }
+        });
         ctrlRemoteSetButtons(false);
     }
 }
 
 async function ctrlRemoteCopy() {
-    const url = document.getElementById('ctrlRemoteURL');
-    if (!url || !url.value) return;
+    const url = document.querySelector('[data-remote-url]');
+    const val = url && url.value;
+    if (!val) {
+        // Prefer a filled input if another panel already has the URL.
+        const filled = Array.from(document.querySelectorAll('[data-remote-url]')).find((el) => el.value);
+        if (!filled || !filled.value) return;
+        try {
+            await navigator.clipboard.writeText(filled.value);
+        } catch (_) {
+            filled.select();
+            document.execCommand('copy');
+        }
+        setControlStatus('Đã copy link. (Link copied.)');
+        return;
+    }
     try {
-        await navigator.clipboard.writeText(url.value);
+        await navigator.clipboard.writeText(val);
         setControlStatus('Đã copy link. (Link copied.)');
     } catch (_) {
         url.select();
@@ -756,4 +1019,8 @@ async function ctrlRemoteCopy() {
 
 document.addEventListener('DOMContentLoaded', () => {
     ctrlRemoteRefresh();
+    ctrlJoyInit();
+    let mode = 'pad';
+    try { mode = localStorage.getItem('wireos_ctrl_drive_mode') || 'pad'; } catch (_) {}
+    ctrlSetDriveMode(mode);
 });

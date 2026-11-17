@@ -67,9 +67,16 @@ function buildNavDrawer() {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.target = src.dataset.target;
-        const i18nKey = src.getAttribute('data-i18n');
-        if (i18nKey) btn.setAttribute('data-i18n', i18nKey);
-        btn.textContent = src.textContent.trim();
+        if (src.classList.contains('nav-news')) btn.classList.add('nav-news');
+        const ico = src.querySelector('.nav-ico');
+        const label = src.querySelector('.nav-label');
+        if (ico) btn.appendChild(ico.cloneNode(true));
+        const lab = document.createElement('span');
+        lab.className = 'nav-label';
+        const i18nKey = label ? label.getAttribute('data-i18n') : src.getAttribute('data-i18n');
+        if (i18nKey) lab.setAttribute('data-i18n', i18nKey);
+        lab.textContent = label ? label.textContent.trim() : src.textContent.trim();
+        btn.appendChild(lab);
         btn.addEventListener('click', () => {
             activateSection(btn.dataset.target);
             closeNavDrawer();
@@ -133,7 +140,12 @@ function refreshDrawerLabels() {
         return;
     }
     btns.forEach((b, i) => {
-        if (srcs[i]) b.textContent = srcs[i].textContent.trim();
+        if (!srcs[i]) return;
+        const srcLab = srcs[i].querySelector('.nav-label');
+        const dstLab = b.querySelector('.nav-label');
+        const text = srcLab ? srcLab.textContent.trim() : srcs[i].textContent.trim();
+        if (dstLab) dstLab.textContent = text;
+        else b.textContent = text;
     });
 }
 

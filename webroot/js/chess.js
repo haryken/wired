@@ -242,13 +242,24 @@ function gamesUpdateNavLabel() {
     const sel = document.getElementById('navSelect');
     const opt = sel ? sel.querySelector('option[value="#games"]') : null;
     const id = gamesFocusId();
-    let label = 'Game';
-    let optLabel = 'Game';
+    let label = (typeof t === 'function') ? t('nav.games', 'Trò chơi') : 'Trò chơi';
+    let optLabel = label;
     if (id && GAMES_META[id]) {
         label = GAMES_META[id].nav;
         optLabel = GAMES_META[id].short + ' (Game)';
     }
-    if (btn) btn.textContent = label;
+    // Keep icon + .nav-label structure (do not wipe btn.textContent).
+    if (btn) {
+        let lab = btn.querySelector('.nav-label');
+        if (!lab) {
+            lab = document.createElement('span');
+            lab.className = 'nav-label';
+            btn.appendChild(lab);
+        }
+        lab.textContent = label;
+        if (!id) lab.setAttribute('data-i18n', 'nav.games');
+        else lab.removeAttribute('data-i18n');
+    }
     if (opt) opt.textContent = optLabel;
 }
 
