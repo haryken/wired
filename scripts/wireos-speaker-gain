@@ -1,21 +1,60 @@
 #!/bin/sh
-# WireOS speaker helper. Usage: wireos-speaker-gain 0|84
+# WireOS speaker helper.
+#   wireos-speaker-gain <0-124>   — set RX Digital Volume explicitly
+#   wireos-speaker-gain 84        — LEGACY: old engine always passed 84; treat
+#                                   as "sync from master_volume jdoc" so Mute/Low
+#                                   are not undone by a late async call.
 #
-# Do NOT toggle PRI_MI2S MultiMedia1 — turning it Off while Wwise still opens
-# PCM leaves AkAlsaSink "Device busy" and system SFX stay dead until anim restart.
-# Mute is handled in engine (GameState/RTPC/StopAllEvents + power-off AUDIO lock).
+# Keeps MultiMedia1 On. Never toggle MM1 Off (AkAlsaSink Device busy).
 #
-# This script only repairs RX Digital Volume if stuck out of range / 256-glitch.
-val="${1:-84}"
-for ctl in "RX1 Digital Volume" "RX2 Digital Volume" "RX3 Digital Volume"; do
-  cur=$(/usr/bin/tinymix get "$ctl" 2>/dev/null | awk '{print $1}')
-  case "$cur" in
-    ''|84) ;;
-    *)
-      # out of 0..124 or the tinymix-0→256 glitch
-      /usr/bin/tinymix set "$ctl" 84 >/dev/null 2>&1 || true
-      ;;
+# tinymix/amixer *get* may show value+256 for gains <84 (display glitch).
+# *set* still applies the low byte — do not "repair" 256..380 back to 84.
+
+JDOC=/data/data/com.anki.victor/persistent/jdocs/vic.RobotSettings.json
+
+map_master_to_rx() {
+  vol="$1"
+  case "$vol" in
+    0) echo 0 ;;
+    1) echo 52 ;;
+    2) echo 62 ;;
+    3) echo 72 ;;
+    4) echo 78 ;;
+    5) echo 84 ;;
+    *) echo 72 ;;
   esac
+}
+
+read_master_volume() {
+  if [ -f "$JDOC" ]; then
+    # shell-friendly extract of "master_volume": N
+    sed -n 's/.*"master_volume"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$JDOC" | head -n 1
+  fi
+}
+
+arg="${1-}"
+if [ -z "$arg" ] || [ "$arg" = "84" ]; then
+  # Give SettingsManager a moment to flush jdoc after ApplySettingMasterVolume.
+  sleep 0.35
+  mv="$(read_master_volume)"
+  if [ -n "$mv" ]; then
+    val="$(map_master_to_rx "$mv")"
+  else
+    val=84
+  fi
+else
+  case "$arg" in
+    *[!0-9]*) val=72 ;;
+    *) val="$arg" ;;
+  esac
+  if [ "$val" -gt 124 ]; then
+    val=124
+  fi
+fi
+
+for ctl in "RX1 Digital Volume" "RX2 Digital Volume" "RX3 Digital Volume"; do
+  /usr/bin/tinymix set "$ctl" "$val" >/dev/null 2>&1 || \
+    /usr/bin/amixer cset "name=$ctl" "$val" >/dev/null 2>&1 || true
 done
-# Ensure Wwise path stays enabled whenever we run (safe after bad mute experiments)
-/usr/bin/tinymix set "PRI_MI2S_RX Audio Mixer MultiMedia1" 1 >/dev/null 2>&1 || true
+/usr/bin/tinymix set "PRI_MI2S_RX Audio Mixer MultiMedia1" 1 >/dev/null 2>&1 || \
+  /usr/bin/amixer cset numid=1440 1 >/dev/null 2>&1 || true

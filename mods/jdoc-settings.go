@@ -240,26 +240,56 @@ func getMasterVolume() (int, error) {
 }
 
 func setMasterVolume(level string) error {
+	n, _ := strconv.Atoi(level)
+	// Always drive RX gain first so Mute/Low work even if gateway/cloud is down.
+	applySpeakerGainForMasterVolume(n)
 	if err := setSettingSDKintbool("master_volume", level); err != nil {
 		return err
 	}
-	n, _ := strconv.Atoi(level)
+	// Re-apply after SDK/engine (old engine may have forced 84).
 	applySpeakerGainForMasterVolume(n)
 	return nil
 }
 
-// Keep Wwise MultiMedia1 enabled and repair RX glitches. Do not mute by
-// toggling MM1 Off — AkAlsaSink then fails open (Device busy) and system SFX
-// stay silent after raising volume until vic-anim restart. Real mute is
-// engine GameState/RTPC + power-off AUDIO track lock.
+// masterVolumeToRxGain maps Vector master_volume (0–5) onto RX Digital Volume.
+// Hardware gain is required because Wwise Robot_Vic_Volume GameState alone is
+// leaky for anim-local intent/SFX on WireOS. MM1 stays On (never Off for mute).
+func masterVolumeToRxGain(level int) int {
+	switch level {
+	case 0: // MUTE
+		return 0
+	case 1: // LOW
+		return 52
+	case 2: // MEDIUM_LOW
+		return 62
+	case 3: // MEDIUM
+		return 72
+	case 4: // MEDIUM_HIGH
+		return 78
+	case 5: // HIGH
+		return 84
+	default:
+		if level < 0 {
+			return 0
+		}
+		return 84
+	}
+}
+
+// Keep Wwise MultiMedia1 enabled and set RX gain for the master_volume level.
+// Do not mute by toggling MM1 Off — AkAlsaSink then fails open (Device busy)
+// and system SFX stay silent after raising volume until vic-anim restart.
 func applySpeakerGainForMasterVolume(level int) {
-	_ = level
+	gain := strconv.Itoa(masterVolumeToRxGain(level))
 	cmd := "/anki/bin/wireos-speaker-gain"
 	if _, err := os.Stat(cmd); err != nil {
 		_ = exec.Command("/usr/bin/tinymix", "set", "PRI_MI2S_RX Audio Mixer MultiMedia1", "1").Run()
+		for _, ctl := range []string{"RX1 Digital Volume", "RX2 Digital Volume", "RX3 Digital Volume"} {
+			_ = exec.Command("/usr/bin/tinymix", "set", ctl, gain).Run()
+		}
 		return
 	}
-	_ = exec.Command(cmd, "84").Run()
+	_ = exec.Command(cmd, gain).Run()
 }
 
 func readMasterVolumeFromDisk() int {

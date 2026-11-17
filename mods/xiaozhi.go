@@ -82,7 +82,7 @@ const (
 	silencePromptMinSec = 10
 	silencePromptMaxSec = 50
 
-	ttsGainMinPct = 25  // ≈ old ExternalAudio at VOLUME_LOW on ALSA path
+	ttsGainMinPct = 10 // night-quiet test levels (10/20); rest unchanged
 	ttsGainMaxPct = 1000
 
 	ttsPlaybackClassic = "classic"
