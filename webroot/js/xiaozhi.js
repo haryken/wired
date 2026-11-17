@@ -106,6 +106,7 @@ async function xzLoadGain() {
         if (!r.ok) return;
         const cfg = await r.json();
         xzRenderGain(cfg.tts_gain_pct);
+        xzRenderTtsRx(cfg);
     } catch (e) {
         // Chips keep their last state; the AI tab reloads the full config.
     }
@@ -120,6 +121,105 @@ async function xzSetGain(pct, statusId) {
         xzGainStatus(statusId, xzT('xz.gain_saved', 'Đã lưu {n}% — áp dụng từ lần gọi “Hey Vector” tiếp theo.').replace('{n}', pct), false);
     } catch (e) {
         xzGainStatus(statusId, xzT('xz.gain_err', 'Lỗi lưu âm lượng:') + ' ' + (e.message || e), true);
+    }
+}
+
+function xzTtsRxStatus(msg, isErr) {
+    ['xzTtsRxStatus', 'volTtsRxStatus'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.style.display = msg ? 'block' : 'none';
+        el.textContent = msg || '';
+        el.classList.toggle('error', !!msg && !!isErr);
+    });
+}
+
+// Friendly feel for the hardware ceiling slider (0–124). Matches system Low≈52 / High≈84.
+function xzRxFeel(n) {
+    if (n <= 0) return xzT('xz.feel_mute', 'im');
+    if (n <= 40) return xzT('xz.feel_whisper', 'rất nhỏ');
+    if (n <= 55) return xzT('xz.feel_low', 'nhỏ');
+    if (n <= 68) return xzT('xz.feel_medlow', 'vừa nhỏ');
+    if (n <= 75) return xzT('xz.feel_med', 'vừa');
+    if (n <= 82) return xzT('xz.feel_medhigh', 'khá to');
+    if (n <= 90) return xzT('xz.feel_high', 'to');
+    return xzT('xz.feel_max', 'rất to');
+}
+
+function xzTtsRxGainLabel(n) {
+    return n + ' · ' + xzRxFeel(n);
+}
+
+function xzTtsRxGainInput(v) {
+    const n = Math.max(0, Math.min(124, parseInt(v, 10) || 0));
+    ['xzTtsRxGainVal', 'volTtsRxGainVal'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = xzTtsRxGainLabel(n);
+    });
+    ['xzTtsRxGain', 'volTtsRxGain'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && String(el.value) !== String(n)) el.value = String(n);
+    });
+}
+
+function xzRenderTtsRx(cfg) {
+    const mode = (cfg && cfg.tts_rx_mode === 'fixed84') ? 'fixed84' : 'custom';
+    let gain = (cfg && cfg.tts_rx_gain != null) ? parseInt(cfg.tts_rx_gain, 10) : 84;
+    if (isNaN(gain)) gain = 84;
+    gain = Math.max(0, Math.min(124, gain));
+    document.querySelectorAll('input[name="xzTtsRxMode"], input[name="volTtsRxMode"]').forEach((el) => {
+        el.checked = el.value === mode;
+    });
+    xzTtsRxGainInput(gain);
+    const showCustom = mode === 'custom';
+    ['xzTtsRxCustom', 'volTtsRxCustom'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = showCustom ? '' : 'none';
+    });
+}
+
+async function xzSetTtsRxMode(mode) {
+    try {
+        const params = { mode: mode };
+        if (mode === 'custom') {
+            const el = document.getElementById('xzTtsRxGain') || document.getElementById('volTtsRxGain');
+            params.gain = el ? el.value : '84';
+        }
+        const r = await fetch('/api/mods/Xiaozhi/set_tts_rx?' + new URLSearchParams(params).toString(), { method: 'POST' });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.status !== 'success') throw new Error(j.message || ('HTTP ' + r.status));
+        xzRenderTtsRx(j.config || { tts_rx_mode: mode });
+        xzTtsRxStatus(
+            mode === 'custom'
+                ? xzT('xz.rx_saved_custom', 'Đã bật tinh chỉnh trần loa — áp dụng từ lần “Hey Vector” tiếp theo.')
+                : xzT('xz.rx_saved_fixed', 'Đã chuyển chế độ đơn giản — áp dụng từ lần “Hey Vector” tiếp theo.'),
+            false
+        );
+    } catch (e) {
+        xzTtsRxStatus(xzT('xz.rx_err', 'Lỗi lưu trần loa:') + ' ' + (e.message || e), true);
+        xzLoadGain();
+    }
+}
+
+async function xzSaveTtsRxGain() {
+    const el = document.getElementById('xzTtsRxGain') || document.getElementById('volTtsRxGain');
+    const gain = el ? el.value : '84';
+    try {
+        const r = await fetch('/api/mods/Xiaozhi/set_tts_rx?' + new URLSearchParams({
+            mode: 'custom',
+            gain: String(gain)
+        }).toString(), { method: 'POST' });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.status !== 'success') throw new Error(j.message || ('HTTP ' + r.status));
+        xzRenderTtsRx(j.config || { tts_rx_mode: 'custom', tts_rx_gain: gain });
+        xzTtsRxStatus(
+            xzT('xz.rx_gain_saved', 'Đã lưu trần loa ({n} · {feel}) — áp dụng từ lần “Hey Vector” tiếp theo.')
+                .replace('{n}', gain)
+                .replace('{feel}', xzRxFeel(parseInt(gain, 10) || 0)),
+            false
+        );
+    } catch (e) {
+        xzTtsRxStatus(xzT('xz.rx_err', 'Lỗi lưu trần loa:') + ' ' + (e.message || e), true);
     }
 }
 
@@ -470,6 +570,7 @@ function xzSelectedConvMode() {
 function xzApplyCfg(cfg) {
     if (!cfg) return;
     xzRenderGain(cfg.tts_gain_pct);
+    xzRenderTtsRx(cfg);
     const ota = document.getElementById('xzOTABaseURL');
     const ep = document.getElementById('xzEndpoint');
     const did = document.getElementById('xzDeviceID');

@@ -2,6 +2,9 @@ let otaPollTimer = null;
 let otaLastPhase = '';
 let otaLastPct = -1;
 let otaFailStreak = 0;
+// True after user starts an OTA (or we resume a real in-progress one).
+// Distinguishes engine "sleeping" idle from brief prep right after start.
+let otaExpectUpdate = false;
 
 async function setAutoUpdateStatus(status) {
     const el = document.getElementById('autoUpdateStatus');
@@ -33,6 +36,48 @@ function otaMountProgress(hostId) {
     }
 }
 
+// update-engine writes "sleeping" when idle — not an in-progress update.
+function otaPhaseIsIdle(phase) {
+    const p = String(phase || '').toLowerCase().trim();
+    return !p || p === 'waiting' || p === 'idle' || p === 'sleeping';
+}
+
+function otaFriendlyPhase(phase) {
+    const p = String(phase || '').toLowerCase().trim();
+    const map = {
+        sleeping: 'aud.phase_prep',
+        waiting: 'aud.phase_wait',
+        idle: 'aud.phase_wait',
+        starting: 'aud.phase_start',
+        download: 'aud.phase_dl',
+        downloading: 'aud.phase_dl',
+        verifying: 'aud.phase_verify',
+        install: 'aud.phase_install',
+        installing: 'aud.phase_install',
+        finalizing: 'aud.phase_final',
+        done: 'aud.phase_done',
+        rejected: 'aud.phase_rejected',
+        error: 'aud.phase_error',
+        offline: 'aud.phase_offline',
+    };
+    const fallbacks = {
+        'aud.phase_prep': 'Đang chuẩn bị…',
+        'aud.phase_wait': 'Chờ bắt đầu',
+        'aud.phase_start': 'Đang bắt đầu…',
+        'aud.phase_dl': 'Đang tải xuống…',
+        'aud.phase_verify': 'Đang kiểm tra file…',
+        'aud.phase_install': 'Đang cài đặt…',
+        'aud.phase_final': 'Sắp xong…',
+        'aud.phase_done': 'Hoàn tất',
+        'aud.phase_rejected': 'Bị từ chối',
+        'aud.phase_error': 'Lỗi',
+        'aud.phase_offline': 'Mất kết nối',
+    };
+    const key = map[p];
+    if (!key) return phase || '—';
+    return otaTr(key, fallbacks[key] || phase);
+}
+
 function otaSetProgress(pct, phase, detail, mode) {
     otaShowProgress(true);
     const fill = document.getElementById('otaProgressFill');
@@ -47,7 +92,7 @@ function otaSetProgress(pct, phase, detail, mode) {
         if (mode === 'err') fill.classList.add('err');
     }
     if (pctEl) pctEl.textContent = `${p}%`;
-    if (phaseEl) phaseEl.textContent = phase || '—';
+    if (phaseEl) phaseEl.textContent = otaFriendlyPhase(phase);
     if (detailEl) detailEl.textContent = detail || '';
 }
 
@@ -411,6 +456,7 @@ async function startOtaFromURL(officialUrl, confirmed) {
 }
 
 function startOtaPoll() {
+    otaExpectUpdate = true;
     if (otaPollTimer) clearInterval(otaPollTimer);
     otaPollTimer = setInterval(pollOtaStatus, 1500);
     pollOtaStatus();
@@ -420,6 +466,7 @@ function startOtaPoll() {
 function stopOtaPoll() {
     if (otaPollTimer) clearInterval(otaPollTimer);
     otaPollTimer = null;
+    otaExpectUpdate = false;
     renderOfficialOta();
 }
 
@@ -433,16 +480,34 @@ async function pollOtaStatus() {
         const pct = typeof j.percent === 'number' ? j.percent : 0;
         const ver = j.update_version || '';
         const cur = j.current_version || '';
-        const unit = j.unit_active || '';
         const wrote = formatBytes(j.progress);
         const total = formatBytes(j.expected);
         const dl = formatBytes(j.expected_download_size);
+        const idle = otaPhaseIsIdle(phase) && !j.done && !j.error && !(j.progress > 0);
 
-        let detail = `Hiện tại: ${cur || '?'}`;
-        if (ver) detail += ` → OTA: ${ver}`;
-        if (wrote && total) detail += ` | ghi: ${wrote}/${total}`;
-        else if (dl) detail += ` | tải ~${dl}`;
-        if (unit) detail += ` | service: ${unit}`;
+        // Engine resting (sleeping) with no bytes written = not updating.
+        // If the user just pressed Update, keep a short "preparing" state.
+        if (idle && !otaExpectUpdate) {
+            otaShowProgress(false);
+            stopOtaPoll();
+            otaSetStartDisabled(false);
+            const el = document.getElementById('autoUpdateStatus');
+            if (el) el.style.display = 'none';
+            return;
+        }
+        if (idle && otaExpectUpdate) {
+            otaSetProgress(0, phase, otaTr('aud.prog_prep', 'Robot đang chuẩn bị cập nhật…'), '');
+            setAutoUpdateStatus(otaTr('aud.up_status', 'Đang cập nhật: {pct}% — {phase}', {
+                pct: '0',
+                phase: otaFriendlyPhase(phase),
+            }));
+            return;
+        }
+
+        let detail = otaTr('aud.prog_cur', 'Robot đang chạy: {cur}', { cur: cur || '?' });
+        if (ver) detail += ' → ' + otaTr('aud.prog_ota', 'bản mới: {ver}', { ver });
+        if (wrote && total) detail += ' · ' + otaTr('aud.prog_wrote', 'đã ghi {wrote}/{total}', { wrote, total });
+        else if (dl) detail += ' · ' + otaTr('aud.prog_dl', 'tải ~{dl}', { dl });
 
         let mode = '';
         if (j.error) mode = 'err';
@@ -450,7 +515,7 @@ async function pollOtaStatus() {
         otaSetProgress(j.done ? 100 : pct, phase, detail, mode);
 
         if (phase !== otaLastPhase || pct !== otaLastPct) {
-            otaLogAppend(`phase=${phase} ${pct}%` + (ver ? ` ver=${ver}` : '') + (unit ? ` unit=${unit}` : ''));
+            otaLogAppend(`phase=${phase} ${pct}%` + (ver ? ` ver=${ver}` : ''));
             otaLastPhase = phase;
             otaLastPct = pct;
         }
@@ -481,7 +546,10 @@ async function pollOtaStatus() {
             return;
         }
 
-        setAutoUpdateStatus(`Đang cập nhật: ${pct}% (${phase})`);
+        setAutoUpdateStatus(otaTr('aud.up_status', 'Đang cập nhật: {pct}% — {phase}', {
+            pct: String(pct),
+            phase: otaFriendlyPhase(phase),
+        }));
     } catch (e) {
         otaFailStreak += 1;
         otaLogAppend('Mất kết nối tạm thời (' + otaFailStreak + ') — có thể đang reboot');
@@ -514,8 +582,13 @@ async function otaResumeIfBusy() {
         const res = await fetch('/api/mods/AutoUpdate/status');
         const j = await res.json();
         const phase = (j && j.phase) || 'waiting';
-        const busy = j && !j.done && !j.error && phase !== 'waiting' && phase !== 'idle';
-        if (!busy) return;
+        // sleeping/waiting/idle = engine resting, not mid-update.
+        const busy = j && !j.done && !j.error && !otaPhaseIsIdle(phase)
+            && (j.progress > 0 || j.percent > 0 || /download|install|verif|start|final/i.test(phase));
+        if (!busy) {
+            otaShowProgress(false);
+            return;
+        }
         otaMountProgress('otaProgressHostOfficial');
         otaShowProgress(true);
         startOtaPoll();
@@ -535,6 +608,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     // Progress only appears under the method in use once an update starts.
     otaShowProgress(false);
+    const st = document.getElementById('autoUpdateStatus');
+    if (st) st.style.display = 'none';
     otaSetManualMode('url');
     checkOfficialOta(false);
     otaResumeIfBusy();

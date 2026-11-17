@@ -127,8 +127,9 @@
 
     <div id="botsettings" class="container mod-section tab-content active">
         <h2 data-i18n="bot.h2">Cài đặt bot</h2>
-        <p class="bot-intro" data-i18n="bot.intro">Chọn một mục bên dưới.</p>
         <div id="jdocStatus"></div>
+        <div id="botsettings-home">
+        <p class="bot-intro" data-i18n="bot.intro">Chọn một mục bên dưới.</p>
         <div class="bot-nav">
             <button type="button" class="bot-nav-item" onclick="showBotSection('bot-volume')">
                 <span class="bot-ico" aria-hidden="true">🔊</span>
@@ -223,7 +224,7 @@
                 <span data-i18n="bot.ttsplays">Phát giọng AI</span>
             </button>
         </div>
-        <hr class="smallhr">
+        </div><!-- /#botsettings-home -->
 
         <div id="bot-volume" class="bot-section" style="display:none;">
             <h3>🔊 <span data-i18n="sec.volume">Âm lượng</span></h3>
@@ -245,10 +246,39 @@
                 <label><input type="radio" name="vol" value="4" onchange="setMasterVolumeVal(4)"> <span data-i18n="vol.medhigh">Trung cao</span></label>
                 <label><input type="radio" name="vol" value="5" onchange="setMasterVolumeVal(5)"> <span data-i18n="vol.high">Cao</span></label>
             </div>
-            <div class="vol-part-title" data-i18n="vol.ai_title">💬 Âm lượng giao tiếp</div>
-            <p class="vol-part-help" data-i18n="vol.ai_help" data-i18n-html="1">Giọng khi trò chuyện với AI (Xiaozhi, Tự chọn AI, Gemini Live, OpenAI Realtime, Grok). <b>30% nhỏ</b> ≈ mức cũ; <b>100% to</b> = to như Plan B hiện tại; trên 100% boost thêm. Áp dụng từ lần “Hey Vector” tiếp theo.</p>
+            <div class="vol-part-title" data-i18n="vol.ai_title">💬 Giọng AI khi trò chuyện</div>
+            <div class="help-box xz-voice-howto">
+                <strong data-i18n="common.howto">Cách dùng</strong>
+                <ol>
+                    <li data-i18n="xz.voice_step1" data-i18n-html="1">Chọn <b>mức giọng</b> bên dưới (đêm / nhỏ / to).</li>
+                    <li data-i18n="xz.voice_step2" data-i18n-html="1">Vẫn chưa ưng: chọn <b>Tinh chỉnh trần loa</b> rồi kéo thanh.</li>
+                    <li data-i18n="xz.voice_step3">Nói “Hey Vector” lần sau để nghe thử — không đổi ngay câu đang nói.</li>
+                </ol>
+                <p class="xz-voice-note" data-i18n="xz.voice_note" data-i18n-html="1">Khác với <b>âm lượng hệ thống</b> phía trên (ting, biểu cảm). Phần này chỉ chỉnh giọng AI.</p>
+            </div>
+            <div class="xz-voice-label" data-i18n="xz.voice_level">1) Mức giọng</div>
             <div id="volGainChips" class="face-greet-chips vol-gain-chips" role="radiogroup"></div>
             <div id="volGainStatus" class="xz-status" style="display:none; margin-top:8px;"></div>
+            <div class="xz-voice-label" data-i18n="xz.voice_ceiling_title">2) Trần loa khi AI nói (tuỳ chọn)</div>
+            <p class="vol-part-help" data-i18n="xz.voice_ceiling_help" data-i18n-html="1">Trần loa = mức loa phần cứng lúc AI nói. <b>Đơn giản</b> = cố định mức “to” của hệ thống. <b>Tinh chỉnh</b> = bạn tự kéo thấp hơn (đêm) hoặc cao hơn.</p>
+            <div class="bot-opt-list xz-voice-modes">
+                <label><input type="radio" name="volTtsRxMode" value="fixed84" onchange="xzSetTtsRxMode('fixed84')"> <span data-i18n="xz.rx_old">Đơn giản — chỉ dùng mức giọng %</span></label>
+                <label><input type="radio" name="volTtsRxMode" value="custom" checked onchange="xzSetTtsRxMode('custom')"> <span data-i18n="xz.rx_new">Tinh chỉnh — kéo trần loa bên dưới</span></label>
+            </div>
+            <div id="volTtsRxCustom" class="xz-rx-custom xz-voice-slider-row">
+                <div class="xz-voice-slider-head">
+                    <label for="volTtsRxGain" data-i18n="xz.rx_gain_label">Trần loa</label>
+                    <span id="volTtsRxGainVal" class="xz-voice-slider-val">84 · to</span>
+                </div>
+                <div class="xz-voice-slider-track">
+                    <span class="xz-voice-end" data-i18n="xz.voice_soft">nhỏ</span>
+                    <input type="range" id="volTtsRxGain" min="0" max="124" value="84" oninput="xzTtsRxGainInput(this.value)" onchange="xzSaveTtsRxGain()">
+                    <span class="xz-voice-end" data-i18n="xz.voice_hard">to</span>
+                </div>
+                <p class="xz-voice-hint" data-i18n="xz.voice_ceiling_hint">Gợi ý: đêm ~30–45 · nói chuyện ~70–84 · tránh kéo sát mức cao nhất.</p>
+                <button type="button" class="xz-conv-apply" onclick="xzSaveTtsRxGain()" data-i18n="xz.rx_save">Lưu trần loa</button>
+            </div>
+            <div id="volTtsRxStatus" class="xz-status" style="display:none; margin-top:8px;"></div>
         </div>
 
         <div id="bot-eyes" class="bot-section" style="display:none;">
@@ -773,12 +803,12 @@
                     <li data-i18n="scr.rule_new">Chế độ mới: engine báo xong → gửi detect giống “xin chào” với nội dung <b>xong hành động</b> → AI nói với bạn → mở micro như thường.</li>
                     <li data-i18n="scr.rule_old">Chế độ cũ: xong hành động thì mic vẫn đóng đến khi Hey Vector / nút lưng (an toàn nếu chế độ mới lỗi).</li>
                 </ul>
-                <p class="help-warn" data-i18n="scr.warn">Có hiệu lực từ lần self-control tiếp theo, không cần khởi động lại. Mặc định = cũ.</p>
+                <p class="help-warn" data-i18n="scr.warn">Có hiệu lực từ lần self-control tiếp theo, không cần khởi động lại. Mặc định = mới.</p>
             </div>
             <div id="selfControlResumeStatus" class="faces-status" style="display:none;"></div>
             <div class="bot-opt-list">
-                <label><input type="radio" name="selfControlResumeMode" value="old" checked onchange="setSelfControlResume(false)"> <span data-i18n="scr.old">Cũ — đóng mic đến khi đánh thức</span></label>
-                <label><input type="radio" name="selfControlResumeMode" value="new" onchange="setSelfControlResume(true)"> <span data-i18n="scr.new">Mới — nói “xong hành động” rồi mở micro</span></label>
+                <label><input type="radio" name="selfControlResumeMode" value="old" onchange="setSelfControlResume(false)"> <span data-i18n="scr.old">Cũ — đóng mic đến khi đánh thức</span></label>
+                <label><input type="radio" name="selfControlResumeMode" value="new" checked onchange="setSelfControlResume(true)"> <span data-i18n="scr.new">Mới — nói “xong hành động” rồi mở micro</span></label>
             </div>
         </div>
 
@@ -790,12 +820,12 @@
                     <li data-i18n="ttp.rule_classic">Cũ: FIFO + pad silence giữa câu (hành vi hiện tại).</li>
                     <li data-i18n="ttp.rule_smooth">Mới: prefill ~360ms rồi ghi liên tục (kiểu Xiaozhi ESP32, ít giật hơn).</li>
                 </ul>
-                <p class="help-warn" data-i18n="ttp.warn">Có hiệu lực từ lần “Hey Vector” / câu TTS tiếp theo. Mặc định = cũ. Có thể đổi lại bất cứ lúc nào.</p>
+                <p class="help-warn" data-i18n="ttp.warn">Có hiệu lực từ lần “Hey Vector” / câu TTS tiếp theo. Mặc định = mới. Có thể đổi lại bất cứ lúc nào.</p>
             </div>
             <div id="ttsPlaybackStatus" class="faces-status" style="display:none;"></div>
             <div class="bot-opt-list">
-                <label><input type="radio" name="ttsPlaybackMode" value="classic" checked onchange="setTTSPlayback('classic')"> <span data-i18n="ttp.classic">Cũ — FIFO + pad giữa câu</span></label>
-                <label><input type="radio" name="ttsPlaybackMode" value="smooth" onchange="setTTSPlayback('smooth')"> <span data-i18n="ttp.smooth">Mới — prefill liên tục (ESP-like)</span></label>
+                <label><input type="radio" name="ttsPlaybackMode" value="classic" onchange="setTTSPlayback('classic')"> <span data-i18n="ttp.classic">Cũ — FIFO + pad giữa câu</span></label>
+                <label><input type="radio" name="ttsPlaybackMode" value="smooth" checked onchange="setTTSPlayback('smooth')"> <span data-i18n="ttp.smooth">Mới — prefill liên tục (ESP-like)</span></label>
             </div>
         </div>
 
@@ -1062,10 +1092,39 @@
         </div>
         <div id="xiaozhiStatus" class="xz-status" style="display:none;"></div>
         <div id="xzGainBox" class="face-greet-every xz-gain-box">
-            <div class="face-greet-every-title" data-i18n="xz.gain_title">💬 Âm lượng giao tiếp</div>
-            <p class="xz-gain-help" data-i18n="xz.gain_help" data-i18n-html="1">Chỉnh to/nhỏ giọng AI (mọi chế độ). Cũng có trong Cài đặt bot → Âm lượng. <b>10%/20% đêm</b> / <b>30% nhỏ</b> / <b>100% to</b>; trên 100% boost thêm. Áp dụng từ lần “Hey Vector” tiếp theo.</p>
+            <div class="face-greet-every-title" data-i18n="xz.gain_title">💬 Giọng AI khi trò chuyện</div>
+            <div class="help-box xz-voice-howto">
+                <strong data-i18n="common.howto">Cách dùng</strong>
+                <ol>
+                    <li data-i18n="xz.voice_step1" data-i18n-html="1">Chọn <b>mức giọng</b> bên dưới (đêm / nhỏ / to).</li>
+                    <li data-i18n="xz.voice_step2" data-i18n-html="1">Vẫn chưa ưng: chọn <b>Tinh chỉnh trần loa</b> rồi kéo thanh.</li>
+                    <li data-i18n="xz.voice_step3">Nói “Hey Vector” lần sau để nghe thử — không đổi ngay câu đang nói.</li>
+                </ol>
+                <p class="xz-voice-note" data-i18n="xz.voice_note_ai" data-i18n-html="1">Cũng có ở <b>Cài đặt robot → Âm lượng</b>. Chỉ ảnh hưởng giọng AI, không đổi ting / biểu cảm.</p>
+            </div>
+            <div class="xz-voice-label" data-i18n="xz.voice_level">1) Mức giọng</div>
             <div id="xzGainChips" class="face-greet-chips" role="radiogroup"></div>
             <div id="xzGainStatus" class="xz-status" style="display:none; margin-top:8px;"></div>
+            <div class="xz-voice-label" data-i18n="xz.voice_ceiling_title">2) Trần loa khi AI nói (tuỳ chọn)</div>
+            <p class="xz-gain-help" data-i18n="xz.voice_ceiling_help" data-i18n-html="1">Trần loa = mức loa phần cứng lúc AI nói. <b>Đơn giản</b> = cố định mức “to” của hệ thống. <b>Tinh chỉnh</b> = bạn tự kéo thấp hơn (đêm) hoặc cao hơn.</p>
+            <div class="bot-opt-list xz-voice-modes">
+                <label><input type="radio" name="xzTtsRxMode" value="fixed84" onchange="xzSetTtsRxMode('fixed84')"> <span data-i18n="xz.rx_old">Đơn giản — chỉ dùng mức giọng %</span></label>
+                <label><input type="radio" name="xzTtsRxMode" value="custom" checked onchange="xzSetTtsRxMode('custom')"> <span data-i18n="xz.rx_new">Tinh chỉnh — kéo trần loa bên dưới</span></label>
+            </div>
+            <div id="xzTtsRxCustom" class="xz-rx-custom xz-voice-slider-row">
+                <div class="xz-voice-slider-head">
+                    <label for="xzTtsRxGain" data-i18n="xz.rx_gain_label">Trần loa</label>
+                    <span id="xzTtsRxGainVal" class="xz-voice-slider-val">84 · to</span>
+                </div>
+                <div class="xz-voice-slider-track">
+                    <span class="xz-voice-end" data-i18n="xz.voice_soft">nhỏ</span>
+                    <input type="range" id="xzTtsRxGain" min="0" max="124" value="84" oninput="xzTtsRxGainInput(this.value)" onchange="xzSaveTtsRxGain()">
+                    <span class="xz-voice-end" data-i18n="xz.voice_hard">to</span>
+                </div>
+                <p class="xz-voice-hint" data-i18n="xz.voice_ceiling_hint">Gợi ý: đêm ~30–45 · nói chuyện ~70–84 · tránh kéo sát mức cao nhất.</p>
+                <button type="button" class="xz-conv-apply" onclick="xzSaveTtsRxGain()" data-i18n="xz.rx_save">Lưu trần loa</button>
+            </div>
+            <div id="xzTtsRxStatus" class="xz-status" style="display:none; margin-top:8px;"></div>
         </div>
 
         <div id="xzConfigBlock" class="xz-config-block" style="display:none;">

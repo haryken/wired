@@ -57,7 +57,7 @@ type XiaozhiCfg struct {
 	// FaceGreetEveryMin: minimum minutes between face greetings; unset = 5, 0 = no wait.
 	FaceGreetEveryMin *int `json:"face_greet_every_min,omitempty"`
 	// SelfControlResume: after AI voice self-control finishes, detect "xong hành
-	// động" + reopen mic. Off = old behavior (mic stays closed). UI actions never trigger.
+	// động" + reopen mic. On = new FW default. UI actions never trigger.
 	SelfControlResume bool `json:"self_control_resume,omitempty"`
 	// SilencePromptSec: 0 = off (default). 10..50 = after that many quiet seconds
 	// while listening, vic-cloud nudges the user ("khơi gợi lại") so the chat
@@ -65,8 +65,12 @@ type XiaozhiCfg struct {
 	SilencePromptSec int `json:"silence_prompt_sec,omitempty"`
 	// TTSGainPct scales AI voice in vic-cloud (100 = ALSA full; <100 quieter).
 	TTSGainPct int `json:"tts_gain_pct,omitempty"`
-	// TTSPlayback: "classic" (default) or "smooth" (ESP-like prefill).
+	// TTSPlayback: "smooth" (new FW default) or "classic".
 	TTSPlayback string `json:"tts_playback,omitempty"`
+	// TTSRXMode: "custom" (new FW default) or "fixed84" (legacy always RX 84).
+	TTSRXMode string `json:"tts_rx_mode,omitempty"`
+	// TTSRXGain: RX 0–124 while AI talks when TTSRXMode=custom (default 84).
+	TTSRXGain int `json:"tts_rx_gain,omitempty"`
 	// GateRMS is the loudness floor for conversation_mode "gate" (0 = 800).
 	GateRMS int `json:"gate_rms,omitempty"`
 	// Backend: "" / "xiaozhi" (default) or "openai" (settings in openai.json).
@@ -87,6 +91,12 @@ const (
 
 	ttsPlaybackClassic = "classic"
 	ttsPlaybackSmooth  = "smooth"
+
+	ttsRXModeFixed84 = "fixed84"
+	ttsRXModeCustom  = "custom"
+	ttsRXMin         = 0
+	ttsRXMax         = 124
+	ttsRXDefault     = 84
 
 	xiaozhiGateRMSMin     = 100
 	xiaozhiGateRMSMax     = 4000
@@ -235,6 +245,11 @@ func defaultXiaozhiCfg() XiaozhiCfg {
 		GameGoogleTTSVI:       true,
 		GameGoogleTTSLang:     "vi",
 		IdentityMode:          xiaozhiIdentityViPool,
+		SelfControlResume:     true,
+		TTSPlayback:           ttsPlaybackSmooth,
+		TTSRXMode:             ttsRXModeCustom,
+		TTSRXGain:             ttsRXDefault,
+		TTSGainPct:            100,
 	}
 }
 
@@ -264,6 +279,23 @@ func ensureXiaozhiDefaults(cfg *XiaozhiCfg) {
 	cfg.GameGoogleTTSVI = true
 	if strings.TrimSpace(cfg.GameGoogleTTSLang) == "" {
 		cfg.GameGoogleTTSLang = "vi"
+	}
+	if cfg.TTSPlayback == "" {
+		cfg.TTSPlayback = ttsPlaybackSmooth
+	}
+	if cfg.TTSRXMode == "" {
+		cfg.TTSRXMode = ttsRXModeCustom
+	}
+	if cfg.TTSRXMode == ttsRXModeCustom && cfg.TTSRXGain == 0 {
+		// 0 is valid; only fill default when caller used zero-value fresh cfg.
+		// loadXiaozhiCfg starts from defaultXiaozhiCfg (gain 84) so missing JSON
+		// key keeps 84. Explicit 0 in JSON stays 0.
+	}
+	if cfg.TTSRXGain < ttsRXMin {
+		cfg.TTSRXGain = ttsRXDefault
+	}
+	if cfg.TTSRXGain > ttsRXMax {
+		cfg.TTSRXGain = ttsRXMax
 	}
 }
 
@@ -1018,6 +1050,40 @@ func (m *Xiaozhi) HTTP(w http.ResponseWriter, r *http.Request) {
 		cfg, _ := loadXiaozhiCfg()
 		ensureXiaozhiDefaults(&cfg)
 		cfg.TTSGainPct = pct
+		if err := saveXiaozhiCfg(cfg); err != nil {
+			vars.HTTPError(w, r, "save failed: "+err.Error())
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status": "success",
+			"config": xiaozhiCfgView(cfg),
+		})
+		return
+
+	// set_tts_rx: chat RX ceiling — fixed84 (legacy) or custom 0–124.
+	case vars.IsEndpoint(r, "set_tts_rx"):
+		mode := strings.ToLower(strings.TrimSpace(r.FormValue("mode")))
+		if mode != ttsRXModeFixed84 && mode != ttsRXModeCustom {
+			vars.HTTPError(w, r, "mode must be fixed84 or custom")
+			return
+		}
+		cfg, _ := loadXiaozhiCfg()
+		ensureXiaozhiDefaults(&cfg)
+		cfg.TTSRXMode = mode
+		if mode == ttsRXModeCustom {
+			gStr := strings.TrimSpace(r.FormValue("gain"))
+			if gStr != "" {
+				g, err := strconv.Atoi(gStr)
+				if err != nil || g < ttsRXMin || g > ttsRXMax {
+					vars.HTTPError(w, r, fmt.Sprintf("gain must be %d-%d", ttsRXMin, ttsRXMax))
+					return
+				}
+				cfg.TTSRXGain = g
+			} else if cfg.TTSRXGain == 0 {
+				cfg.TTSRXGain = ttsRXDefault
+			}
+		}
 		if err := saveXiaozhiCfg(cfg); err != nil {
 			vars.HTTPError(w, r, "save failed: "+err.Error())
 			return

@@ -26,6 +26,10 @@ function activateSection(target) {
     if (target === '#freetime' && typeof ftOnShow === 'function') {
         ftOnShow();
     }
+    // Bot settings: landing on the tab shows the tile list (detail uses Back).
+    if (target === '#botsettings' && typeof showBotSettingsHome === 'function') {
+        showBotSettingsHome();
+    }
 }
 
 const tabs = document.querySelectorAll('.tabs button');

@@ -256,6 +256,39 @@ async function applyCustomEyeColor() {
     }
 }
 
+function botBackLabel() {
+    if (window.WireOSI18n && typeof window.WireOSI18n.t === 'function') {
+        return window.WireOSI18n.t('bot.back', '← Quay lại');
+    }
+    return '← Quay lại';
+}
+
+function ensureBotBackButtons() {
+    document.querySelectorAll('#botsettings .bot-section').forEach((sec) => {
+        if (sec.querySelector('.bot-back-btn')) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bot-back-btn';
+        btn.setAttribute('data-i18n', 'bot.back');
+        btn.textContent = botBackLabel();
+        btn.addEventListener('click', () => showBotSettingsHome());
+        sec.insertBefore(btn, sec.firstChild);
+    });
+}
+
+function showBotSettingsHome() {
+    ensureBotBackButtons();
+    const home = document.getElementById('botsettings-home');
+    if (home) home.style.display = '';
+    document.querySelectorAll('#botsettings .bot-section').forEach((el) => {
+        el.style.display = 'none';
+    });
+    document.querySelectorAll('.bot-nav-item').forEach((el) => el.classList.remove('active'));
+    if (typeof stimStop === 'function') stimStop();
+    const root = document.getElementById('botsettings');
+    if (root) root.classList.remove('botsettings-drill');
+}
+
 function showBotSection(id) {
     // Legacy: silence nudge + removed fixed~6s mic tile → mic-open behavior.
     if (id === 'bot-silence' || id === 'bot-listen') id = 'bot-conv';
@@ -274,18 +307,26 @@ function showBotSection(id) {
         return;
     }
 
-    document.querySelectorAll('.bot-section').forEach((el) => {
+    ensureBotBackButtons();
+    const home = document.getElementById('botsettings-home');
+    if (home) home.style.display = 'none';
+    document.querySelectorAll('#botsettings .bot-section').forEach((el) => {
         el.style.display = 'none';
     });
     document.querySelectorAll('.bot-nav-item').forEach((el) => el.classList.remove('active'));
     const sec = document.getElementById(id);
     if (sec) sec.style.display = 'block';
-    // highlight matching nav button
+    const root = document.getElementById('botsettings');
+    if (root) root.classList.add('botsettings-drill');
+    // Keep matching nav state for deep-links; list is hidden while drilled in.
     document.querySelectorAll('.bot-nav-item').forEach((btn) => {
-        if (btn.getAttribute('onclick') && btn.getAttribute('onclick').includes(id)) {
+        if (btn.getAttribute('onclick') && btn.getAttribute('onclick').includes("'" + id + "'")) {
             btn.classList.add('active');
         }
     });
+    try {
+        sec && sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    } catch (_) {}
     if (id === 'bot-faces') facesRefresh();
     if (id === 'bot-photos' && typeof photosRefresh === 'function') photosRefresh();
     if (id === 'bot-volume') {
@@ -317,6 +358,13 @@ function showBotSection(id) {
             });
         }).catch(() => {});
     }
+}
+
+// Init: list home visible; back buttons ready for drill-in.
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureBotBackButtons);
+} else {
+    ensureBotBackButtons();
 }
 
 // Back-compat no-ops if old callers exist
