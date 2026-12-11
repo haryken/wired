@@ -81,18 +81,29 @@
     </div>
 
     <div id="ctrlHelpModal" class="wos-modal-backdrop" hidden onclick="ctrlHelpBackdrop(event)">
-        <div class="wos-modal ctrl-help-modal" role="dialog" aria-modal="true" aria-labelledby="ctrlHelpTitle" onclick="event.stopPropagation()">
-            <div class="wos-modal-icon" aria-hidden="true">🎮</div>
+        <div class="wos-modal help-modal" role="dialog" aria-modal="true" aria-labelledby="ctrlHelpTitle" onclick="event.stopPropagation()">
+            <div class="wos-modal-icon help-modal-ico" aria-hidden="true">🎮</div>
             <h3 class="wos-modal-title" id="ctrlHelpTitle" data-i18n="common.howto">Cách dùng</h3>
-            <ol class="ctrl-help-list">
+            <ol class="help-modal-list">
                 <li data-i18n="ctrl.help1" data-i18n-html="1">Bấm <b>Chiếm quyền</b> trước — lúc đó mới lái / tay / đầu / gương / micro được.</li>
                 <li data-i18n="ctrl.help2" data-i18n-html="1">Dùng joystick / camera khi đang chiếm quyền. Bật <b>Micro</b> để nói qua loa robot; <b>Nghe robot</b> để nghe mic robot trên điện thoại (đàm thoại 2 chiều).</li>
                 <li data-i18n="ctrl.help3" data-i18n-html="1">Xong thì tắt micro và bấm <b>Nhả quyền</b> — robot mới về trạng thái tự nhiên / Xiaozhi.</li>
                 <li data-i18n="ctrl.help4" data-i18n-html="1">Ở nhà cùng Wi‑Fi với robot: mở trang này bình thường. Muốn điều khiển khi <b>đi ra ngoài / dùng 4G</b>: dùng mục <b>Ngoài mạng</b> (hoặc trong Cài đặt bot).</li>
             </ol>
-            <p class="ctrl-help-warn" data-i18n="ctrl.warn">Micro cần trang HTTPS: mở https://IP-robot:8443 — HTTP bị trình duyệt chặn mic (Meet vẫn được vì là HTTPS).</p>
+            <p class="help-modal-warn" data-i18n="ctrl.warn">Micro cần trang HTTPS: mở https://IP-robot:8443 — HTTP bị trình duyệt chặn mic (Meet vẫn được vì là HTTPS).</p>
             <div class="wos-modal-actions">
                 <button type="button" class="wos-modal-ok" onclick="ctrlHelpClose()" data-i18n="common.close">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="helpPopupModal" class="wos-modal-backdrop" hidden onclick="helpPopupBackdrop(event)">
+        <div class="wos-modal help-modal" role="dialog" aria-modal="true" aria-labelledby="helpPopupTitle" onclick="event.stopPropagation()">
+            <div class="wos-modal-icon help-modal-ico" aria-hidden="true">💡</div>
+            <h3 class="wos-modal-title" id="helpPopupTitle" data-i18n="common.howto">Cách dùng</h3>
+            <div id="helpPopupBody" class="help-modal-body"></div>
+            <div class="wos-modal-actions">
+                <button type="button" class="wos-modal-ok" onclick="helpPopupClose()" data-i18n="common.close">Đóng</button>
             </div>
         </div>
     </div>
@@ -1829,8 +1840,8 @@
     <div id="control" class="container mod-section tab-content">
         <div class="ctrl-topbar">
             <h2 data-i18n="control.h2">Điều khiển</h2>
-            <button type="button" class="ctrl-help-chip" onclick="ctrlHelpOpen()" aria-haspopup="dialog">
-                <span class="ctrl-help-chip-ico" aria-hidden="true">?</span>
+            <button type="button" class="help-chip" onclick="ctrlHelpOpen()" aria-haspopup="dialog">
+                <span class="help-chip-ico" aria-hidden="true">?</span>
                 <span data-i18n="common.howto">Cách dùng</span>
             </button>
         </div>
@@ -2358,6 +2369,7 @@
     </div>
     <script src="js/share-auth.js"></script>
     <script src="js/i18n.js"></script>
+    <script src="js/help-popup.js"></script>
     <script src="js/main.js"></script>
     <script src="js/battery.js"></script>
     <script src="js/whats-new.js"></script>
