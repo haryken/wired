@@ -332,7 +332,7 @@ function oaiSelectValue(id, v) {
 }
 
 const OAI_MODEL_DEFAULTS = {
-    gemini_live: ['gemini-3.8-live', 'gemini-2.5-flash-native-audio-latest'],
+    gemini_live: ['gemini-4-live', 'gemini-3.8-live', 'gemini-2.5-flash-native-audio-latest'],
     grok: ['grok-voice-latest'],
     qwen: ['qwen-audio-3.1-realtime-flash', 'qwen-audio-3.1-realtime-plus', 'qwen-audio-3.0-realtime-flash', 'qwen-audio-3.0-realtime-plus'],
     realtime: ['gpt-realtime-mini', 'gpt-realtime'],
@@ -342,6 +342,40 @@ const OAI_MODEL_DEFAULTS = {
     gemini_tts: ['gemini-2.5-flash-preview-tts', 'gemini-3.8-flash-tts'],
     vision: ['gpt-4o-mini', 'gpt-4o'],
 };
+const OAI_MODEL_LABELS = {
+    'gemini-4-live': 'nhanh nhất, tốt nhất',
+    'gemini-3.8-live': 'nhanh, ổn định',
+    'gemini-3.8-live-extended-thinking': 'suy nghĩ sâu (chậm hơn)',
+    'gemini-3.1-flash-live-preview': 'nhẹ, nhanh',
+    'gemini-2.5-flash-native-audio-latest': 'rẻ nhất, tra Google miễn phí',
+    'gemini-2.5-flash-native-audio-preview-12-2025': 'miễn phí',
+    'gemini-2.5-flash-native-audio-preview-09-2025': 'bản cũ',
+    'grok-voice-latest': 'tốt nhất',
+    'qwen-audio-3.1-realtime-flash': 'nhanh nhất, rẻ nhất',
+    'qwen-audio-3.1-realtime-plus': 'tốt nhất',
+    'qwen-audio-3.0-realtime-flash': 'rẻ',
+    'qwen-audio-3.0-realtime-plus': 'ổn định',
+    'gpt-realtime-mini': 'nhanh nhất, rẻ nhất',
+    'gpt-realtime': 'tốt nhất',
+    'whisper-large-v3-turbo': 'nhanh nhất, rẻ nhất',
+    'whisper-large-v3': 'chính xác nhất',
+    'gpt-4o-mini-transcribe': 'nhanh, rẻ',
+    'gpt-4o-transcribe': 'tốt nhất',
+    'whisper-1': 'bản cũ',
+    'gemini-3.5-flash-lite': 'nhanh nhất, rẻ nhất',
+    'gemini-3.8-flash': 'tốt nhất (Gemini)',
+    'gpt-4o-mini': 'nhanh nhất, rẻ nhất',
+    'gpt-4o': 'tốt nhất',
+    'openai/gpt-oss-120b': 'tốt nhất (Groq)',
+    'gpt-4o-mini-tts': 'nhanh nhất, rẻ nhất',
+    'gpt-4o-tts': 'tốt nhất',
+    'gemini-2.5-flash-preview-tts': 'nhanh nhất, rẻ nhất',
+    'gemini-3.8-flash-tts': 'tốt nhất',
+};
+function oaiModelLabel(id) {
+    const tag = OAI_MODEL_LABELS[id];
+    return tag ? (id + ' — ' + tag) : id;
+}
 const OAI_MODEL_SELECT = {
     gemini_live: 'glModel',
     grok: 'gkModel',
@@ -390,7 +424,7 @@ function oaiFillModelSelect(selectId, models, selected, kind) {
     list.forEach(function (id) {
         const opt = document.createElement('option');
         opt.value = id;
-        opt.textContent = id;
+        opt.textContent = oaiModelLabel(id);
         sel.appendChild(opt);
     });
     if (keep) sel.value = keep;
@@ -492,7 +526,7 @@ function oaiApply(c) {
     oaiSelectValue('oaiEdgeVoice', c.edge_voice);
     oaiSelectValue('oaiGeminiVoice', c.gemini_voice);
     oaiSelectValue('glVoice', c.gemini_live_voice);
-    oaiFillModelSelect('glModel', OAI_MODEL_DEFAULTS.gemini_live, c.gemini_live_model || 'gemini-3.8-live', 'gemini_live');
+    oaiFillModelSelect('glModel', OAI_MODEL_DEFAULTS.gemini_live, c.gemini_live_model || 'gemini-4-live', 'gemini_live');
     oaiSelectValue('gkVoice', c.grok_voice);
     oaiFillModelSelect('gkModel', OAI_MODEL_DEFAULTS.grok, c.grok_model || 'grok-voice-latest', 'grok');
     oaiSelectValue('qwVoice', c.qwen_voice || 'longanqian_v3.1');

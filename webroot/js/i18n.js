@@ -617,7 +617,7 @@
             'gl.model_defaults': "Đang hiện model mặc định. Nhập key rồi bấm Tải danh sách.",
             'gl.model_fallback': "Không tải được từ Google — dùng danh sách mặc định:",
             'gl.model_err': "Lỗi tải model:",
-            'gl.model_help': "Chọn model từ danh sách Google (cần key). <b>gemini-3.8-live</b>: nhanh, nghe chuẩn; tra Google cần key có thanh toán. <b>gemini-2.5-flash-native-audio-latest</b>: chậm hơn nhưng tra Google được với key miễn phí.",
+            'gl.model_help': "Chọn model từ danh sách Google (cần key). <b>gemini-4-live</b>: nhanh nhất, tốt nhất. <b>gemini-3.8-live</b>: ổn định. <b>gemini-2.5-flash-native-audio-latest</b>: rẻ nhất, tra Google được với key miễn phí.",
             'gl.key_missing': "⚠ Chưa có key Gemini — robot sẽ không trả lời.",
             'oai.check_live': "Gemini Live",
             'oai.presets': "Điền nhanh:",

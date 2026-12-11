@@ -1386,13 +1386,14 @@
                         <label for="glModel" data-i18n="gl.model">Model Gemini Live:</label>
                         <div class="gl-model-row">
                             <select id="glModel" aria-label="Gemini Live model">
-                                <option value="gemini-3.8-live">gemini-3.8-live</option>
-                                <option value="gemini-2.5-flash-native-audio-latest">gemini-2.5-flash-native-audio-latest</option>
+                                <option value="gemini-4-live">gemini-4-live — nhanh nhất</option>
+                                <option value="gemini-3.8-live">gemini-3.8-live — nhanh, ổn định</option>
+                                <option value="gemini-2.5-flash-native-audio-latest">gemini-2.5-flash-native-audio-latest — rẻ nhất / miễn phí (chậm hơn)</option>
                             </select>
                             <button type="button" id="glModelRefreshBtn" class="gl-model-refresh" onclick="oaiLoadModels('gemini_live','glModel',true)" data-i18n="gl.model_refresh">Tải danh sách</button>
                         </div>
                         <p id="glModelStatus" class="wifi-hint" style="margin:0;"></p>
-                        <p class="xz-code-help" style="margin:0;" data-i18n="gl.model_help">Chọn model từ danh sách Google (cần key). <b>gemini-3.8-live</b>: nhanh, nghe chuẩn; tra Google cần key có thanh toán. <b>gemini-2.5-flash-native-audio-latest</b>: chậm hơn nhưng tra Google được với key miễn phí.</p>
+                        <p class="xz-code-help" style="margin:0;" data-i18n="gl.model_help">Chọn model từ danh sách Google (cần key). <b>gemini-4-live</b>: nhanh nhất, tốt nhất. <b>gemini-3.8-live</b>: ổn định. <b>gemini-2.5-flash-native-audio-latest</b>: rẻ nhất, tra Google được với key miễn phí.</p>
                     </div>
 
                     <div id="gkFields" class="xz-config-fields" style="display:none;">
@@ -1411,7 +1412,7 @@
                         <label for="gkModel" data-i18n="oai.model">Phiên bản (model) — để mặc định nếu không rõ:</label>
                         <div class="gl-model-row">
                             <select id="gkModel" aria-label="Grok model">
-                                <option value="grok-voice-latest">grok-voice-latest</option>
+                                <option value="grok-voice-latest">grok-voice-latest — mặc định (realtime, ~0.08 USD/phút)</option>
                             </select>
                             <button type="button" id="gkModelRefreshBtn" class="gl-model-refresh" onclick="oaiLoadModels('grok','gkModel',true)" data-i18n="gl.model_refresh">Tải danh sách</button>
                         </div>
@@ -1441,9 +1442,9 @@
                         <label for="qwModel" data-i18n="qw.model">Model Qwen Live:</label>
                         <div class="gl-model-row">
                             <select id="qwModel" aria-label="Qwen Live model">
-                                <option value="qwen-audio-3.1-realtime-flash">qwen-audio-3.1-realtime-flash</option>
-                                <option value="qwen-audio-3.1-realtime-plus">qwen-audio-3.1-realtime-plus</option>
-                                <option value="qwen-audio-3.0-realtime-flash">qwen-audio-3.0-realtime-flash</option>
+                                <option value="qwen-audio-3.1-realtime-flash">qwen-audio-3.1-realtime-flash — nhanh nhất, rẻ nhất</option>
+                                <option value="qwen-audio-3.1-realtime-plus">qwen-audio-3.1-realtime-plus — chất lượng cao hơn (đắt hơn)</option>
+                                <option value="qwen-audio-3.0-realtime-flash">qwen-audio-3.0-realtime-flash — bản cũ (rẻ, nhanh)</option>
                             </select>
                             <button type="button" id="qwModelRefreshBtn" class="gl-model-refresh" onclick="oaiLoadModels('qwen','qwModel',true)" data-i18n="gl.model_refresh">Tải danh sách</button>
                         </div>
@@ -1479,8 +1480,8 @@
                         <label for="oaiRtModel" data-i18n="oai.rt_model">Model Realtime:</label>
                         <div class="gl-model-row">
                             <select id="oaiRtModel" aria-label="Realtime model">
-                                <option value="gpt-realtime-mini">gpt-realtime-mini</option>
-                                <option value="gpt-realtime">gpt-realtime</option>
+                                <option value="gpt-realtime-mini">gpt-realtime-mini — nhanh nhất, rẻ nhất</option>
+                                <option value="gpt-realtime">gpt-realtime — chất lượng cao hơn (đắt hơn)</option>
                             </select>
                             <button type="button" id="oaiRtModelRefreshBtn" class="gl-model-refresh" onclick="oaiLoadModels('realtime','oaiRtModel',true)" data-i18n="gl.model_refresh">Tải danh sách</button>
                         </div>
@@ -1516,8 +1517,8 @@
                             <label for="oaiSttModel" data-i18n="oai.model">Phiên bản (model) — để mặc định nếu không rõ:</label>
                             <div class="gl-model-row">
                                 <select id="oaiSttModel" aria-label="STT model">
-                                    <option value="whisper-large-v3-turbo">whisper-large-v3-turbo</option>
-                                    <option value="gpt-4o-mini-transcribe">gpt-4o-mini-transcribe</option>
+                                    <option value="whisper-large-v3-turbo">whisper-large-v3-turbo — nhanh nhất, rẻ nhất / miễn phí</option>
+                                    <option value="gpt-4o-mini-transcribe">gpt-4o-mini-transcribe — nhanh, rẻ</option>
                                 </select>
                                 <button type="button" id="oaiSttModelRefreshBtn" class="gl-model-refresh" onclick="oaiLoadModels('stt','oaiSttModel',true)" data-i18n="gl.model_refresh">Tải danh sách</button>
                             </div>
@@ -1552,8 +1553,8 @@
                             <label for="oaiLlmModel" data-i18n="oai.model">Phiên bản (model) — để mặc định nếu không rõ:</label>
                             <div class="gl-model-row">
                                 <select id="oaiLlmModel" aria-label="LLM model">
-                                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-                                    <option value="gpt-4o-mini">gpt-4o-mini</option>
+                                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite — nhanh nhất, rẻ nhất / miễn phí</option>
+                                    <option value="gpt-4o-mini">gpt-4o-mini — nhanh, rẻ</option>
                                 </select>
                                 <button type="button" id="oaiLlmModelRefreshBtn" class="gl-model-refresh" onclick="oaiLoadModels('llm','oaiLlmModel',true)" data-i18n="gl.model_refresh">Tải danh sách</button>
                             </div>
@@ -1616,8 +1617,8 @@
                             <label for="oaiGeminiModel" data-i18n="oai.gemini_model">Model Gemini TTS:</label>
                             <div class="gl-model-row">
                                 <select id="oaiGeminiModel" aria-label="Gemini TTS model">
-                                    <option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts</option>
-                                    <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts</option>
+                                    <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts — nhanh nhất</option>
+                                    <option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts — rẻ / miễn phí</option>
                                 </select>
                                 <button type="button" id="oaiGeminiModelRefreshBtn" class="gl-model-refresh" onclick="oaiLoadModels('gemini_tts','oaiGeminiModel',true)" data-i18n="gl.model_refresh">Tải danh sách</button>
                             </div>
@@ -1630,8 +1631,8 @@
                             <label for="oaiTtsModel" data-i18n="oai.tts_model">Model đọc (TTS):</label>
                             <div class="gl-model-row">
                                 <select id="oaiTtsModel" aria-label="TTS model">
-                                    <option value="gpt-4o-mini-tts">gpt-4o-mini-tts</option>
-                                    <option value="gpt-4o-tts">gpt-4o-tts</option>
+                                    <option value="gpt-4o-mini-tts">gpt-4o-mini-tts — nhanh, rẻ</option>
+                                    <option value="gpt-4o-tts">gpt-4o-tts — chất lượng cao hơn</option>
                                 </select>
                                 <button type="button" id="oaiTtsModelRefreshBtn" class="gl-model-refresh" onclick="oaiLoadModels('tts','oaiTtsModel',true)" data-i18n="gl.model_refresh">Tải danh sách</button>
                             </div>
