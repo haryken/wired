@@ -944,6 +944,17 @@ func (m *WifiSetup) servePage(w http.ResponseWriter, r *http.Request) {
 		if pass == "" {
 			pass = strings.TrimSpace(r.FormValue("password"))
 		}
+		if r.FormValue("action") == "save" {
+			err := saveWifiForNextBoot(ssid, pass, false)
+			if err != nil {
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(wifiPageHTML(m.status(), "savefail:"+err.Error(), false)))
+				return
+			}
+			http.Redirect(w, r, "/wifi?wifi=saved", http.StatusSeeOther)
+			return
+		}
 		err := m.acceptConnect(ssid, pass, false, requestFromHotspot(r))
 		if err != nil {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -956,7 +967,11 @@ func (m *WifiSetup) servePage(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = w.Write([]byte(wifiPageHTML(m.status(), "", false)))
+	savedNote := ""
+	if r.URL.Query().Get("wifi") == "saved" {
+		savedNote = "saved"
+	}
+	_, _ = w.Write([]byte(wifiPageHTML(m.status(), savedNote, false)))
 }
 
 func (m *WifiSetup) captiveProbe(w http.ResponseWriter, r *http.Request) {
@@ -1203,6 +1218,61 @@ func connmanServiceBlock(id string, creds wifiCreds, autoConnect bool) []byte {
 		"IPv4 = dhcp\n" +
 		"AutoConnect = " + ac + "\n"
 	return []byte(body)
+}
+
+// saveWifiForNextBoot stores SSID + password for ConnMan AutoConnect on the
+// next power-on. It does not join now and does not drop the setup hotspot.
+func saveWifiForNextBoot(ssid, pass string, hidden bool) error {
+	ssid = strings.TrimSpace(ssid)
+	if err := validateWifiCreds(ssid, pass); err != nil {
+		return err
+	}
+	if err := writeConnmanProvision(ssid, pass, hidden); err != nil {
+		return fmt.Errorf("không lưu được WiFi: %v", err)
+	}
+	preferOnlySSID(ssid)
+	setAutoConnectNamed(ssid, true)
+	updateSavedPassphrase(ssid, pass)
+	wifiLog("saved wifi for next boot ssid=%q (no connect, hotspot kept)", ssid)
+	return nil
+}
+
+func updateSavedPassphrase(ssid, pass string) {
+	ents, err := os.ReadDir(wifiConnmanStateDir)
+	if err != nil {
+		return
+	}
+	for _, e := range ents {
+		if !e.IsDir() {
+			continue
+		}
+		p := filepath.Join(wifiConnmanStateDir, e.Name(), "settings")
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		txt := string(b)
+		if !strings.Contains(txt, "Name = "+ssid) && !strings.Contains(txt, "Name="+ssid) {
+			continue
+		}
+		lines := strings.Split(strings.ReplaceAll(txt, "\r\n", "\n"), "\n")
+		found := false
+		for i, line := range lines {
+			trim := strings.TrimSpace(line)
+			if strings.HasPrefix(trim, "Passphrase=") || strings.HasPrefix(trim, "Passphrase =") {
+				if strings.Contains(trim, " = ") || strings.HasPrefix(trim, "Passphrase =") {
+					lines[i] = "Passphrase = " + pass
+				} else {
+					lines[i] = "Passphrase=" + pass
+				}
+				found = true
+			}
+		}
+		if !found && pass != "" {
+			lines = append(lines, "Passphrase="+pass)
+		}
+		_ = os.WriteFile(p, []byte(strings.Join(lines, "\n")), 0600)
+	}
 }
 
 func writeConnmanProvision(ssid, pass string, hidden bool) error {
@@ -1707,6 +1777,13 @@ button:hover:not(:disabled),button:focus-visible{border-color:rgba(34,211,238,.6
 button:disabled{opacity:.55;cursor:wait}
 .wifi-btn-primary{color:#67e8f9;border-color:rgba(34,211,238,.45);background:rgba(34,211,238,.1)}
 .wifi-actions{display:flex;margin:0 0 12px}.wifi-actions button{width:100%}
+.wifi-choice{margin:14px 0 0;padding:12px;border:1px solid #3a3a3a;border-radius:10px;background:#181818}
+.wifi-choice strong{display:block;margin:0 0 6px;color:#67e8f9;font-size:15px}
+.wifi-choice p{margin:0 0 10px;color:#c8c8c8;font-size:13px;line-height:1.45}
+.wifi-choice button{width:100%}
+.wifi-choice.save{border-color:rgba(250,204,21,.35)}
+.wifi-choice.save strong{color:#fde68a}
+.wifi-choice.save button{color:#fde68a;border-color:rgba(250,204,21,.4);background:rgba(250,204,21,.08)}
 .wifi-net-list{display:flex;flex-direction:column;gap:8px;max-height:min(42vh,340px);margin:0 0 16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .wifi-net{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;padding:10px 12px;text-align:left;background:#202020}
 .wifi-net.selected{border-color:rgba(34,211,238,.65);background:rgba(34,211,238,.12);color:#67e8f9}
@@ -1721,6 +1798,12 @@ button:disabled{opacity:.55;cursor:wait}
 .wifi-pass-eye{position:absolute;top:50%;right:5px;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:38px;min-height:38px;padding:0;border:0;background:transparent;color:#9ca3af}
 .wifi-pass-eye svg{display:none}.wifi-pass-eye .wifi-eye-on{display:block}.wifi-pass-eye[aria-pressed="true"] .wifi-eye-on{display:none}.wifi-pass-eye[aria-pressed="true"] .wifi-eye-off{display:block}
 .wifi-banner{margin:12px 0;padding:10px 12px;border-radius:8px;background:rgba(34,211,238,.1);color:#a5f3fc}
+.wifi-save-popup{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.62)}
+.wifi-save-popup[hidden]{display:none}
+.wifi-save-card{width:min(360px,100%);padding:18px 16px;border:1px solid #3a3a3a;border-radius:12px;background:#1a1a1a;color:#fff;text-align:center}
+.wifi-save-card p{margin:0 0 14px;line-height:1.45}
+.wifi-save-card.fail p{color:#f5c77c}
+.wifi-save-card button{min-height:42px;padding:8px 18px;border:0;border-radius:8px;background:#0891b2;color:#fff;font-size:16px}
 .mode-list{display:grid;gap:10px}.mode-option{display:block;width:100%;padding:14px;text-align:left}.mode-option strong{display:block;margin-bottom:5px;font-size:16px}.mode-option span{display:block;color:#aaa;font-size:13px;line-height:1.4}.mode-option.active{color:#67e8f9;border-color:rgba(34,211,238,.65);background:rgba(34,211,238,.12)}.mode-option.active span{color:#c4f6fc}
 .mode-status{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#202020;color:#b3b3b3;font-size:14px;line-height:1.45}
 .mode-guide{margin-top:12px;padding:12px 14px;border:1px solid #3a3a3a;border-radius:10px;background:#202020;font-size:14px;line-height:1.5}.mode-guide h2{margin:0 0 8px;color:#67e8f9;font-size:17px}.mode-guide ol{margin:6px 0 10px;padding-left:22px}.mode-guide li{margin:5px 0}.mode-guide p{margin:6px 0}.mode-guide a{color:#67e8f9;overflow-wrap:anywhere}
@@ -1762,7 +1845,14 @@ func wifiPageHTML(st map[string]interface{}, errMsg string, _ bool) string {
 		mode = "Hotspot cấu hình — nối WiFi nhà bên dưới"
 	}
 	banner := ""
-	if errMsg != "" {
+	popup := ""
+	if errMsg == "saved" {
+		popup = `<div id="wifiSavePopup" class="wifi-save-popup" role="dialog" aria-modal="true"><div class="wifi-save-card"><p>Đã lưu WiFi thành công. Tắt robot rồi mở lại.</p><button type="button" onclick="document.getElementById('wifiSavePopup').hidden=true">Đóng</button></div></div>`
+	} else if strings.HasPrefix(errMsg, "savefail:") {
+		reason := strings.TrimPrefix(errMsg, "savefail:")
+		popup = `<div id="wifiSavePopup" class="wifi-save-popup" role="dialog" aria-modal="true"><div class="wifi-save-card fail"><p>Lưu WiFi thất bại. ` + html.EscapeString(reason) + `</p><button type="button" onclick="document.getElementById('wifiSavePopup').hidden=true">Đóng</button></div></div>`
+		banner = `<p class="help-warn">Lưu WiFi thất bại. ` + html.EscapeString(reason) + `</p>`
+	} else if errMsg != "" {
 		banner = `<p class="help-warn">` + html.EscapeString(errMsg) + `</p>`
 	} else if last, _ := st["last_error"].(string); last != "" {
 		banner = `<p class="help-warn">` + html.EscapeString(last) + `</p>`
@@ -1822,7 +1912,16 @@ func wifiPageHTML(st map[string]interface{}, errMsg string, _ bool) string {
 </span>
 </div>
 <p id="wifiFormMsg" class="wifi-banner wifi-banner-ok" style="display:none"></p>
-<div class="wifi-actions"><button type="submit" class="wifi-btn-primary">Áp dụng mạng</button></div>
+<div class="wifi-choice">
+<strong>1. Kết nối ngay</strong>
+<p>Robot tắt hotspot và kết nối ngay vào mạng đã chọn. Nếu thất bại, hotspot sẽ bật lại để nhập lại.</p>
+<button type="submit" class="wifi-btn-primary" onclick="wifiPickAction('')" ontouchstart="wifiPickAction('')">Áp dụng mạng</button>
+</div>
+<div class="wifi-choice save">
+<strong>2. Chỉ lưu, kết nối sau</strong>
+<p>Chỉ lưu tên và mật khẩu, hotspot vẫn bật. Tắt robot rồi mở lại thì robot mới tự bắt mạng đã lưu. Dùng khi bắt bằng hotspot bị lỗi.</p>
+<button type="submit" name="action" value="save" class="wifi-btn-primary" onclick="wifiPickAction('save')" ontouchstart="wifiPickAction('save')">Lưu WiFi</button>
+</div>
 </form>
 <details class="technical"><summary>Chi tiết kỹ thuật</summary><p>Robot dùng một radio WiFi. Danh sách được lưu ngay trước khi chuyển radio sang hotspot; sau khi áp dụng, hotspot sẽ tắt để nối mạng đã chọn.</p></details>
 </section>
@@ -1862,6 +1961,7 @@ func wifiPageHTML(st map[string]interface{}, errMsg string, _ bool) string {
 </div>
 </section>
 </main>
+` + popup + `
 <script>
 var wifiOpen=false;
 function showPortalTab(name){
@@ -1946,14 +2046,27 @@ function wifiScanPortal(){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var wifiFormArmed=false;
+var wifiChosenAction='';
+function wifiPickAction(v){ wifiChosenAction=v||''; }
 function checkWifi(){
   var p=document.getElementById('pass');
   if(!wifiOpen && p.value.length<8){alert('Mật khẩu WiFi nhà phải từ 8 ký tự');return false;}
   if(wifiFormArmed) return true;
   var msg=document.getElementById('wifiFormMsg');
   if(msg){ msg.style.display='block'; msg.className='wifi-banner wifi-banner-wait'; msg.textContent='Đang gửi WiFi cho robot…'; }
-  var btn=document.querySelector('form button[type="submit"]');
-  if(btn){ btn.disabled=true; btn.textContent='Đang gửi…'; }
+  var saving=wifiChosenAction==='save';
+  var act=document.getElementById('wifiAction');
+  if(!act){
+    act=document.createElement('input');
+    act.type='hidden';
+    act.name='action';
+    act.id='wifiAction';
+    document.querySelector('form').appendChild(act);
+  }
+  act.value=saving?'save':'';
+  var btn=saving?document.querySelector('form button[value="save"]'):document.querySelector('form button[type="submit"]');
+  if(btn){ btn.disabled=true; btn.textContent=saving?'Đang lưu…':'Đang gửi…'; }
+  if(msg && saving) msg.textContent='Đang lưu WiFi…';
   wifiFormArmed=true;
   requestAnimationFrame(function(){
     requestAnimationFrame(function(){
