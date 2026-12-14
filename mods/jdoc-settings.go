@@ -397,9 +397,33 @@ func pullRobotSettings() (robotSettingsJson, error) {
 	return decodedDoc, nil
 }
 
+func locationFromDisk() (string, error) {
+	data, err := os.ReadFile("/data/data/com.anki.victor/persistent/jdocs/vic.RobotSettings.json")
+	if err != nil {
+		return "", err
+	}
+	var wrapped struct {
+		Jdoc robotSettingsJson `json:"jdoc"`
+	}
+	if err := json.Unmarshal(data, &wrapped); err != nil {
+		return "", err
+	}
+	if strings.TrimSpace(wrapped.Jdoc.DefaultLocation) != "" {
+		return wrapped.Jdoc.DefaultLocation, nil
+	}
+	var direct robotSettingsJson
+	if err := json.Unmarshal(data, &direct); err != nil {
+		return "", err
+	}
+	return direct.DefaultLocation, nil
+}
+
 func getLocation() (string, error) {
 	v, err := vars.GetVec()
 	if err != nil {
+		if loc, diskErr := locationFromDisk(); diskErr == nil && strings.TrimSpace(loc) != "" {
+			return loc, nil
+		}
 		return "", err
 	}
 	r, err := v.Conn.PullJdocs(ctx,
@@ -410,17 +434,55 @@ func getLocation() (string, error) {
 		},
 	)
 	if err != nil {
+		if loc, diskErr := locationFromDisk(); diskErr == nil {
+			return loc, nil
+		}
 		return "", err
+	}
+	if len(r.NamedJdocs) == 0 {
+		if loc, diskErr := locationFromDisk(); diskErr == nil {
+			return loc, nil
+		}
+		return "", errors.New("empty jdocs")
 	}
 	doc := r.NamedJdocs[0].Doc.JsonDoc
 	var decodedDoc robotSettingsJson
 	json.Unmarshal([]byte(doc), &decodedDoc)
+	if strings.TrimSpace(decodedDoc.DefaultLocation) == "" {
+		if loc, diskErr := locationFromDisk(); diskErr == nil && strings.TrimSpace(loc) != "" {
+			return loc, nil
+		}
+	}
 	return decodedDoc.DefaultLocation, nil
+}
+
+func timezoneFromDisk() (string, error) {
+	data, err := os.ReadFile("/data/data/com.anki.victor/persistent/jdocs/vic.RobotSettings.json")
+	if err != nil {
+		return "", err
+	}
+	var wrapped struct {
+		Jdoc robotSettingsJson `json:"jdoc"`
+	}
+	if err := json.Unmarshal(data, &wrapped); err != nil {
+		return "", err
+	}
+	if strings.TrimSpace(wrapped.Jdoc.TimeZone) != "" {
+		return wrapped.Jdoc.TimeZone, nil
+	}
+	var direct robotSettingsJson
+	if err := json.Unmarshal(data, &direct); err != nil {
+		return "", err
+	}
+	return direct.TimeZone, nil
 }
 
 func getTimezone() (string, error) {
 	v, err := vars.GetVec()
 	if err != nil {
+		if tz, diskErr := timezoneFromDisk(); diskErr == nil && strings.TrimSpace(tz) != "" {
+			return tz, nil
+		}
 		return "", err
 	}
 	r, err := v.Conn.PullJdocs(ctx,
@@ -431,11 +493,25 @@ func getTimezone() (string, error) {
 		},
 	)
 	if err != nil {
+		if tz, diskErr := timezoneFromDisk(); diskErr == nil {
+			return tz, nil
+		}
 		return "", err
+	}
+	if len(r.NamedJdocs) == 0 {
+		if tz, diskErr := timezoneFromDisk(); diskErr == nil {
+			return tz, nil
+		}
+		return "", errors.New("empty jdocs")
 	}
 	doc := r.NamedJdocs[0].Doc.JsonDoc
 	var decodedDoc robotSettingsJson
 	json.Unmarshal([]byte(doc), &decodedDoc)
+	if strings.TrimSpace(decodedDoc.TimeZone) == "" {
+		if tz, diskErr := timezoneFromDisk(); diskErr == nil && strings.TrimSpace(tz) != "" {
+			return tz, nil
+		}
+	}
 	return decodedDoc.TimeZone, nil
 }
 

@@ -141,10 +141,6 @@
                 <span class="bot-ico" aria-hidden="true">🎬</span>
                 <span data-i18n="bot.selfctrl">Sau self-control</span>
             </button>
-            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-ttsplays')">
-                <span class="bot-ico" aria-hidden="true">🔈</span>
-                <span data-i18n="bot.ttsplays">Phát giọng AI</span>
-            </button>
         </div>
         </div><!-- /#botsettings-home -->
 
@@ -731,23 +727,6 @@
             <div class="bot-opt-list">
                 <label><input type="radio" name="selfControlResumeMode" value="old" onchange="setSelfControlResume(false)"> <span data-i18n="scr.old">Cũ — đóng mic đến khi đánh thức</span></label>
                 <label><input type="radio" name="selfControlResumeMode" value="new" checked onchange="setSelfControlResume(true)"> <span data-i18n="scr.new">Mới — nói “xong hành động” rồi mở micro</span></label>
-            </div>
-        </div>
-
-        <div id="bot-ttsplays" class="bot-section" style="display:none;">
-            <h3>🔈 <span data-i18n="sec.ttsplays">Phát giọng AI</span></h3>
-            <div class="help-box">
-                <p data-i18n="ttp.help" data-i18n-html="1">Cách <b>vic-cloud</b> đưa PCM ra loa (MultiMedia2). Không đổi âm lượng hệ thống / Wwise.</p>
-                <ul>
-                    <li data-i18n="ttp.rule_classic">Cũ: FIFO + pad silence giữa câu (hành vi hiện tại).</li>
-                    <li data-i18n="ttp.rule_smooth">Mới: prefill ~360ms rồi ghi liên tục (kiểu Xiaozhi ESP32, ít giật hơn).</li>
-                </ul>
-                <p class="help-warn" data-i18n="ttp.warn">Có hiệu lực từ lần “Hey Vector” / câu TTS tiếp theo. Mặc định = mới. Có thể đổi lại bất cứ lúc nào.</p>
-            </div>
-            <div id="ttsPlaybackStatus" class="faces-status" style="display:none;"></div>
-            <div class="bot-opt-list">
-                <label><input type="radio" name="ttsPlaybackMode" value="classic" onchange="setTTSPlayback('classic')"> <span data-i18n="ttp.classic">Cũ — FIFO + pad giữa câu</span></label>
-                <label><input type="radio" name="ttsPlaybackMode" value="smooth" checked onchange="setTTSPlayback('smooth')"> <span data-i18n="ttp.smooth">Mới — prefill liên tục (ESP-like)</span></label>
             </div>
         </div>
 

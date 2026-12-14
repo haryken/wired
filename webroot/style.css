@@ -3596,6 +3596,35 @@ h3 small.sub {
     opacity: 0.85;
 }
 
+#weatherDetails[hidden],
+#timeDetails[hidden] {
+    display: none !important;
+}
+
+.weather-block {
+    margin: 12px 0 16px;
+    padding: 12px;
+    border: 1px solid rgba(34, 211, 238, 0.22);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(34, 211, 238, 0.06), rgba(0, 0, 0, 0.08));
+}
+
+.weather-block h4 {
+    margin: 0 0 8px;
+}
+
+.weather-label {
+    display: block;
+    margin: 4px 0 6px;
+}
+
+.weather-note {
+    margin: 0 0 10px;
+    color: #c5d5dc;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
 .bot-section {
     text-align: left;
     padding: 4px 6px 12px;

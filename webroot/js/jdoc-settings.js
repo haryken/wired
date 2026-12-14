@@ -5,7 +5,7 @@ function setJdocStatus(status) {
 
 async function setLocation() {
     const v = document.getElementById('location').value;
-    setJdocStatus("Đang đặt vị trí... (Setting location...)")
+    setJdocStatus("Đang lưu vị trí dự báo thời tiết...")
     try {
         const res = await fetch(`/api/mods/JdocSettings/setLocation?location=${v}`);
         if (!res.ok) {
@@ -13,44 +13,67 @@ async function setLocation() {
             setJdocStatus(`${e.status}: ${e.message}`);
         } else {
             getLocation()
-            setJdocStatus('Đã lưu vị trí. (Location saved.)');
+            setJdocStatus('Đã lưu vị trí dự báo thời tiết.');
         }
     } catch (e) {
         setJdocStatus(`Lỗi mạng (network error): ${e.message}`);
     }
+}
+
+function setTimeZoneStatus(text) {
+    const el = document.getElementById('timeZoneStatus');
+    if (!el) return;
+    el.style.display = text ? 'block' : 'none';
+    el.textContent = text || '';
 }
 
 async function setTimezone() {
     const v = document.getElementById('timezone').value;
-    setJdocStatus("Đang đặt múi giờ... (Setting timezone...)")
+    setTimeZoneStatus('Đang lưu múi giờ...');
     try {
-        const res = await fetch(`/api/mods/JdocSettings/setTimezone?timezone=${v}`);
+        const res = await fetch(`/api/mods/JdocSettings/setTimezone?timezone=${encodeURIComponent(v)}`);
         if (!res.ok) {
             const e = await res.json();
-            setJdocStatus(`${e.status}: ${e.message}`);
+            setTimeZoneStatus(`${e.status}: ${e.message}`);
         } else {
-            getTimezone()
-            setJdocStatus('Đã lưu múi giờ. (Timezone saved.)');
+            await getTimezone();
+            setTimeZoneStatus(v === 'Asia/Bangkok'
+                ? 'Đã lưu múi giờ Asia/Bangkok.'
+                : 'Đã lưu múi giờ ' + v + '.');
         }
     } catch (e) {
-        setJdocStatus(`Lỗi mạng (network error): ${e.message}`);
+        setTimeZoneStatus(`Lỗi mạng (network error): ${e.message}`);
     }
 }
 
+function selectedTempUnit() {
+    const checked = document.querySelector('input[name="tUnits"]:checked');
+    return checked ? checked.value : 'c';
+}
+
+function setWeatherTempStatus(text) {
+    const el = document.getElementById('weatherTempStatus');
+    if (!el) return;
+    el.style.display = text ? 'block' : 'none';
+    el.textContent = text || '';
+}
+
 async function setTempUnits() {
-    const v = document.getElementById('tUnits').value;
-    setJdocStatus("Đang đặt đơn vị nhiệt... (Setting temp units...)")
+    const v = selectedTempUnit();
+    setWeatherTempStatus('Đang lưu đơn vị nhiệt độ thời tiết...');
     try {
         const res = await fetch(`/api/mods/JdocSettings/setFahrenheit?t=${v}`);
         if (!res.ok) {
             const e = await res.json();
-            setJdocStatus(`${e.status}: ${e.message}`);
+            setWeatherTempStatus(`${e.status}: ${e.message}`);
         } else {
-            getTempUnits()
-            setJdocStatus('Đã lưu đơn vị nhiệt. (Temp units saved.)');
+            await getTempUnits();
+            setWeatherTempStatus(v === 'f'
+                ? 'Đã lưu. Nhiệt độ thời tiết sẽ hiện theo °F.'
+                : 'Đã lưu. Nhiệt độ thời tiết sẽ hiện theo °C.');
         }
     } catch (e) {
-        setJdocStatus(`Lỗi mạng (network error): ${e.message}`);
+        setWeatherTempStatus(`Lỗi mạng (network error): ${e.message}`);
     }
 }
 
@@ -76,8 +99,16 @@ async function getTimezone() {
             const e = await res.json();
             console.log(`${e.status}: ${e.message}`);
         } else {
-            const e = await res.text();
-            document.getElementById('timezone').value = e;
+            const e = (await res.text()).trim();
+            const sel = document.getElementById('timezone');
+            if (!sel) return;
+            if (e && ![...sel.options].some((opt) => opt.value === e)) {
+                const opt = document.createElement('option');
+                opt.value = e;
+                opt.textContent = e;
+                sel.appendChild(opt);
+            }
+            if (e) sel.value = e;
         }
     } catch (e) {
         console.log(`network error: ${e.message}`);
@@ -91,8 +122,10 @@ async function getTempUnits() {
             const e = await res.json();
             console.log(`${e.status}: ${e.message}`);
         } else {
-            const e = await res.text();
-            document.getElementById('tUnits').value = e;
+            const e = (await res.text()).trim();
+            document.querySelectorAll('input[name="tUnits"]').forEach((el) => {
+                el.checked = el.value === e;
+            });
         }
     } catch (e) {
         console.log(`network error: ${e.message}`);
@@ -292,6 +325,13 @@ function showBotSettingsHome() {
 function showBotSection(id) {
     // Legacy: silence nudge + removed fixed~6s mic tile → mic-open behavior.
     if (id === 'bot-silence' || id === 'bot-listen') id = 'bot-conv';
+    if (id === 'bot-temp') id = 'bot-location';
+    if (id === 'bot-timezone') id = 'bot-clock';
+    if (id === 'bot-ttsplays') {
+        showBotSettingsHome();
+        return;
+    }
+    if (id === 'bot-wifi-setup' || id === 'bot-dns' || id === 'bot-remote') id = 'bot-network';
 
     // Gate engine-specific tiles → popup with jump to Engine đánh thức
     if ((id === 'bot-sens' || id === 'bot-cww') && typeof isWakeThf === 'function' && isWakeThf()) {
@@ -340,17 +380,29 @@ function showBotSection(id) {
     if (id === 'bot-stim' && typeof stimStart === 'function') stimStart();
     else if (typeof stimStop === 'function') stimStop();
     if (id === 'bot-stats' && typeof statsRefresh === 'function') statsRefresh();
-    if (id === 'bot-wifi-setup' && typeof loadWifiSetupMode === 'function') loadWifiSetupMode();
-    if (id === 'bot-remote' && typeof ctrlRemoteRefresh === 'function') ctrlRemoteRefresh();
+    if (id === 'bot-network' || id === 'bot-wifi-setup') {
+        if (typeof loadWifiSetupMode === 'function') loadWifiSetupMode();
+    }
+    if (id === 'bot-network' || id === 'bot-remote') {
+        if (typeof ctrlRemoteRefresh === 'function') ctrlRemoteRefresh();
+    }
     if (id === 'bot-alexa' && typeof alexaRefresh === 'function') alexaRefresh();
     if (id === 'bot-conv') {
         if (typeof loadConversationMode === 'function') loadConversationMode();
         if (typeof loadSilencePrompt === 'function') loadSilencePrompt();
     }
+    if (id === 'bot-location') {
+        if (typeof getLocation === 'function') getLocation();
+        if (typeof getTempUnits === 'function') getTempUnits();
+        if (typeof loadWeatherSettings === 'function') loadWeatherSettings();
+    }
     if (id === 'bot-facegreet' && typeof loadFaceGreet === 'function') loadFaceGreet();
     if (id === 'bot-selfctrl' && typeof loadSelfControlResume === 'function') loadSelfControlResume();
-    if (id === 'bot-ttsplays' && typeof loadTTSPlayback === 'function') loadTTSPlayback();
-    if (id === 'bot-dns' && typeof loadDnsSettings === 'function') loadDnsSettings();
+    if ((id === 'bot-dns' || id === 'bot-network') && typeof loadDnsSettings === 'function') loadDnsSettings();
+    if (id === 'bot-clock') {
+        if (typeof loadClockSettings === 'function') loadClockSettings();
+        else if (typeof getTimezone === 'function') getTimezone();
+    }
     if (id === 'bot-music' && typeof loadMusicSettings === 'function') loadMusicSettings();
     if (id === 'bot-perf' && typeof GetCurrent === 'function') {
         GetCurrent('FreqChange').then((data) => {

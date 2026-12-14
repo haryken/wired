@@ -12,6 +12,10 @@ function scrStatus(msg) {
 }
 
 function scrShow(cfg) {
+    const immediate = !!cfg.self_control_immediate;
+    document.querySelectorAll('input[name="selfControlImmediateMode"]').forEach((el) => {
+        el.checked = el.value === (immediate ? 'now' : 'speak');
+    });
     const on = !!cfg.self_control_resume;
     document.querySelectorAll('input[name="selfControlResumeMode"]').forEach((el) => {
         el.checked = el.value === (on ? 'new' : 'old');
@@ -39,6 +43,22 @@ async function setSelfControlResume(on) {
     scrStatus(scrT('scr.saving', 'Đang lưu…'));
     try {
         const r = await fetch('/api/mods/Xiaozhi/set_self_control_resume?' + new URLSearchParams({
+            enabled: on ? 'true' : 'false',
+        }).toString(), { method: 'POST' });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.status !== 'success') throw new Error(j.message || ('HTTP ' + r.status));
+        if (j.config) scrShow(j.config);
+        else await loadSelfControlResume();
+    } catch (e) {
+        scrStatus(scrT('scr.err_save', 'Lỗi lưu cài đặt:') + ' ' + (e.message || e));
+        await loadSelfControlResume();
+    }
+}
+
+async function setSelfControlImmediate(on) {
+    scrStatus(scrT('scr.saving', 'Đang lưu…'));
+    try {
+        const r = await fetch('/api/mods/Xiaozhi/set_self_control_immediate?' + new URLSearchParams({
             enabled: on ? 'true' : 'false',
         }).toString(), { method: 'POST' });
         const j = await r.json().catch(() => ({}));

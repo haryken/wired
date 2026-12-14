@@ -59,6 +59,8 @@ type XiaozhiCfg struct {
 	// SelfControlResume: after AI voice self-control finishes, detect "xong hành
 	// động" + reopen mic. On = new FW default. UI actions never trigger.
 	SelfControlResume bool `json:"self_control_resume,omitempty"`
+	// SelfControlImmediate: run the matched action at once and skip the spoken description.
+	SelfControlImmediate bool `json:"self_control_immediate,omitempty"`
 	// SilencePromptSec: 0 = off (default). 10..50 = after that many quiet seconds
 	// while listening, vic-cloud nudges the user ("khơi gợi lại") so the chat
 	// does not die when they stay silent too long. One setting for every AI backend.
@@ -568,8 +570,132 @@ func (m *Xiaozhi) Load() error {
 	return nil
 }
 
+const weatherSettingsPath = "/data/data/com.anki.victor/persistent/xiaozhi/weather.json"
+
+type weatherSettings struct {
+	Enabled bool   `json:"enabled"`
+	KeyMode string `json:"key_mode"`
+	APIKey  string `json:"api_key"`
+}
+
+func loadWeatherSettings() weatherSettings {
+	cfg := weatherSettings{KeyMode: "default"}
+	data, err := os.ReadFile(weatherSettingsPath)
+	if err != nil {
+		return cfg
+	}
+	_ = json.Unmarshal(data, &cfg)
+	if cfg.KeyMode != "custom" {
+		cfg.KeyMode = "default"
+	}
+	return cfg
+}
+
+func saveWeatherSettings(cfg weatherSettings) error {
+	if err := os.MkdirAll(filepath.Dir(weatherSettingsPath), 0755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(weatherSettingsPath, data, 0600)
+}
+
+const clockSettingsPath = "/data/data/com.anki.victor/persistent/xiaozhi/clock.json"
+
+type clockSettings struct {
+	Enabled bool `json:"enabled"`
+}
+
+func loadClockSettings() clockSettings {
+	var cfg clockSettings
+	data, err := os.ReadFile(clockSettingsPath)
+	if err != nil {
+		return cfg
+	}
+	_ = json.Unmarshal(data, &cfg)
+	return cfg
+}
+
+func saveClockSettings(cfg clockSettings) error {
+	if err := os.MkdirAll(filepath.Dir(clockSettingsPath), 0755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(clockSettingsPath, data, 0600)
+}
+
+func weatherSettingsView(cfg weatherSettings) map[string]interface{} {
+	key := ""
+	if cfg.KeyMode == "custom" {
+		key = cfg.APIKey
+	}
+	return map[string]interface{}{
+		"enabled":        cfg.Enabled,
+		"key_mode":       cfg.KeyMode,
+		"api_key":        key,
+		"has_custom_key": strings.TrimSpace(cfg.APIKey) != "",
+	}
+}
+
 func (m *Xiaozhi) HTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
+	case vars.IsEndpoint(r, "set_weather_settings"):
+		cfg := loadWeatherSettings()
+		if v := strings.TrimSpace(r.FormValue("enabled")); v != "" {
+			cfg.Enabled = v == "true" || v == "1" || v == "on"
+		}
+		if v := strings.TrimSpace(r.FormValue("key_mode")); v != "" {
+			if v == "custom" {
+				cfg.KeyMode = "custom"
+			} else {
+				cfg.KeyMode = "default"
+			}
+		}
+		if cfg.KeyMode == "custom" {
+			cfg.APIKey = strings.TrimSpace(r.FormValue("api_key"))
+		}
+		if err := saveWeatherSettings(cfg); err != nil {
+			vars.HTTPError(w, r, "save failed: "+err.Error())
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":   "success",
+			"settings": weatherSettingsView(cfg),
+		})
+		return
+
+	case vars.IsEndpoint(r, "weather_settings"):
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(weatherSettingsView(loadWeatherSettings()))
+		return
+
+	case vars.IsEndpoint(r, "set_clock_settings"):
+		cfg := loadClockSettings()
+		if v := strings.TrimSpace(r.FormValue("enabled")); v != "" {
+			cfg.Enabled = v == "true" || v == "1" || v == "on"
+		}
+		if err := saveClockSettings(cfg); err != nil {
+			vars.HTTPError(w, r, "save failed: "+err.Error())
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":   "success",
+			"settings": cfg,
+		})
+		return
+
+	case vars.IsEndpoint(r, "clock_settings"):
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(loadClockSettings())
+		return
+
 	case vars.IsEndpoint(r, "get"):
 		cfg, err := loadXiaozhiCfg()
 		if err != nil {
@@ -965,17 +1091,11 @@ func (m *Xiaozhi) HTTP(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 
-	// set_tts_playback: classic (gap keepalive) vs smooth (ESP-like prefill).
-	// vic-cloud applies on next LoadConfig / TTS turn.
+	// set_tts_playback is kept for older clients. Playback always uses smooth.
 	case vars.IsEndpoint(r, "set_tts_playback"):
-		mode := strings.ToLower(strings.TrimSpace(r.FormValue("mode")))
-		if mode != ttsPlaybackClassic && mode != ttsPlaybackSmooth {
-			vars.HTTPError(w, r, "mode must be classic or smooth")
-			return
-		}
 		cfg, _ := loadXiaozhiCfg()
 		ensureXiaozhiDefaults(&cfg)
-		cfg.TTSPlayback = mode
+		cfg.TTSPlayback = ttsPlaybackSmooth
 		if err := saveXiaozhiCfg(cfg); err != nil {
 			vars.HTTPError(w, r, "save failed: "+err.Error())
 			return
@@ -989,6 +1109,26 @@ func (m *Xiaozhi) HTTP(w http.ResponseWriter, r *http.Request) {
 
 	// set_self_control_resume: after AI self-control finishes, detect + reopen mic.
 	// vic-cloud reads self_control_resume on the next arm/done (LoadConfig).
+	case vars.IsEndpoint(r, "set_self_control_immediate"):
+		v := strings.TrimSpace(r.FormValue("enabled"))
+		if v == "" {
+			vars.HTTPError(w, r, "enabled required")
+			return
+		}
+		cfg, _ := loadXiaozhiCfg()
+		ensureXiaozhiDefaults(&cfg)
+		cfg.SelfControlImmediate = v == "true" || v == "1" || v == "on"
+		if err := saveXiaozhiCfg(cfg); err != nil {
+			vars.HTTPError(w, r, "save failed: "+err.Error())
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status": "success",
+			"config": cfg,
+		})
+		return
+
 	case vars.IsEndpoint(r, "set_self_control_resume"):
 		v := strings.TrimSpace(r.FormValue("enabled"))
 		if v == "" {

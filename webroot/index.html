@@ -206,16 +206,16 @@
                 <span data-i18n="bot.photos">Ảnh</span>
             </button>
             <button type="button" class="bot-nav-item" onclick="showBotSection('bot-location')">
-                <span class="bot-ico" aria-hidden="true">📍</span>
-                <span data-i18n="bot.location">Vị trí</span>
+                <span class="bot-ico" aria-hidden="true">🌤</span>
+                <span data-i18n="bot.location">Dự báo thời tiết</span>
             </button>
-            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-timezone')">
+            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-clock')">
                 <span class="bot-ico" aria-hidden="true">🕒</span>
-                <span data-i18n="bot.timezone">Múi giờ</span>
+                <span data-i18n="bot.clock">Hỏi giờ</span>
             </button>
-            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-temp')">
-                <span class="bot-ico" aria-hidden="true">🌡</span>
-                <span data-i18n="bot.temp">Đơn vị nhiệt</span>
+            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-network')">
+                <span class="bot-ico" aria-hidden="true">🌐</span>
+                <span data-i18n="bot.network">Cài đặt mạng</span>
             </button>
             <button type="button" class="bot-nav-item" onclick="showBotSection('bot-perf')">
                 <span class="bot-ico" aria-hidden="true">⚡</span>
@@ -249,14 +249,6 @@
                 <span class="bot-ico" aria-hidden="true">📊</span>
                 <span data-i18n="bot.stats">Thống kê</span>
             </button>
-            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-wifi-setup')">
-                <span class="bot-ico" aria-hidden="true">📶</span>
-                <span>Chế độ bắt WiFi</span>
-            </button>
-            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-remote')">
-                <span class="bot-ico" aria-hidden="true">🌐</span>
-                <span data-i18n="bot.remote">Ngoài mạng</span>
-            </button>
             <button type="button" class="bot-nav-item" onclick="showBotSection('bot-alexa')">
                 <span class="bot-ico" aria-hidden="true">🔊</span>
                 <span data-i18n="bot.alexa">Alexa</span>
@@ -279,11 +271,7 @@
             </button>
             <button type="button" class="bot-nav-item" onclick="showBotSection('bot-selfctrl')">
                 <span class="bot-ico" aria-hidden="true">🎬</span>
-                <span data-i18n="bot.selfctrl">Sau self-control</span>
-            </button>
-            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-ttsplays')">
-                <span class="bot-ico" aria-hidden="true">🔈</span>
-                <span data-i18n="bot.ttsplays">Phát giọng AI</span>
+                <span data-i18n="bot.selfctrl">Self-control</span>
             </button>
         </div>
         </div><!-- /#botsettings-home -->
@@ -443,31 +431,112 @@
         </div>
 
         <div id="bot-location" class="bot-section" style="display:none;">
-            <h3>📍 <span data-i18n="sec.location">Vị trí</span></h3>
+            <h3>🌤 <span data-i18n="sec.location">Dự báo thời tiết</span></h3>
             <div class="help-box">
                 <strong data-i18n="common.howto">Cách dùng</strong>
                 <ol>
-                    <li data-i18n="loc.help1">Gõ thành phố / địa danh (vd. Ho Chi Minh City).</li>
-                    <li data-i18n="loc.help2">Bấm Lưu — dùng cho thời tiết / ngữ cảnh.</li>
+                    <li data-i18n="loc.help1">Nhập vị trí dùng để dự báo thời tiết, ví dụ Ho Chi Minh City.</li>
+                    <li data-i18n="loc.help2">Bấm Lưu vị trí dự báo thời tiết để robot dùng địa điểm này khi trả lời thời tiết.</li>
+                    <li data-i18n="temp.help1">Chọn đơn vị °C hoặc °F để hiện nhiệt độ của dự báo thời tiết, rồi bấm Lưu đơn vị nhiệt độ thời tiết.</li>
+                    <li data-i18n="weather.help.sc">Bật self-control dự báo thời tiết thì câu hỏi thời tiết lấy dữ liệu OpenWeatherMap theo vị trí dự báo này và chạy intent thời tiết. Tắt thì AI trả lời như giao tiếp bình thường.</li>
                 </ol>
             </div>
-            <div class="button-container">
-                <input type="text" placeholder="Ho Chi Minh City, Vietnam" id="location">
-                <button id="locationSet" onclick="setLocation()" data-i18n="loc.save">Lưu vị trí</button>
+
+            <div class="weather-block">
+                <h4 data-i18n="weather.group.switch">Bật tắt dự báo thời tiết</h4>
+                <p class="weather-note" data-i18n="weather.switch.note">Bật thì hiện vị trí, đơn vị nhiệt độ và API key. Tắt thì các mục đó được ẩn, và câu hỏi thời tiết đi theo hội thoại AI bình thường.</p>
+                <div class="bot-opt-list" role="radiogroup" aria-label="Bật tắt dự báo thời tiết">
+                    <label>
+                        <input type="radio" name="weatherSelfControlMode" value="off" checked onchange="onWeatherSelfControlToggle()">
+                        <span data-i18n="weather.off">Tắt self-control dự báo thời tiết</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="weatherSelfControlMode" value="on" onchange="onWeatherSelfControlToggle()">
+                        <span data-i18n="weather.enable">Bật self-control dự báo thời tiết</span>
+                    </label>
+                </div>
+                <input type="checkbox" id="weatherSelfControl" hidden>
+                <div id="weatherSettingsStatus" class="faces-status" style="display:none;"></div>
+            </div>
+
+            <div id="weatherDetails" hidden>
+                <div class="weather-block">
+                    <h4 data-i18n="weather.group.place">1. Vị trí dự báo</h4>
+                    <label for="location" data-i18n="loc.label" class="weather-label">Vị trí để dự báo thời tiết</label>
+                    <div class="button-container">
+                        <input type="text" placeholder="Ho Chi Minh City, Vietnam" id="location" aria-label="Vị trí để dự báo thời tiết" style="width:min(92%, 420px); box-sizing:border-box;">
+                        <button id="locationSet" onclick="setLocation()" data-i18n="loc.save">Lưu vị trí dự báo thời tiết</button>
+                    </div>
+                </div>
+
+                <div class="weather-block">
+                    <h4 data-i18n="weather.group.unit">2. Đơn vị nhiệt độ thời tiết</h4>
+                    <p class="weather-note" data-i18n="temp.help2">Đơn vị này dùng để hiện nhiệt độ trên màn hình và trong phần đọc của dự báo thời tiết.</p>
+                    <div class="bot-opt-list" role="radiogroup" aria-label="Đơn vị nhiệt độ để hiện nhiệt độ thời tiết">
+                        <label>
+                            <input type="radio" name="tUnits" value="c" checked>
+                            <span data-i18n="temp.c">°C — độ C, hiện nhiệt độ thời tiết theo Celsius</span>
+                        </label>
+                        <label>
+                            <input type="radio" name="tUnits" value="f">
+                            <span data-i18n="temp.f">°F — độ F, hiện nhiệt độ thời tiết theo Fahrenheit</span>
+                        </label>
+                    </div>
+                    <div class="button-container">
+                        <button type="button" onclick="setTempUnits()" data-i18n="temp.save">Lưu đơn vị nhiệt độ thời tiết</button>
+                    </div>
+                    <div id="weatherTempStatus" class="faces-status" style="display:none;"></div>
+                </div>
+
+                <div class="weather-block">
+                    <h4 data-i18n="weather.group.source">3. API key thời tiết</h4>
+                    <div class="bot-opt-list">
+                        <label><input type="radio" name="weatherKeyMode" value="default" checked onchange="syncWeatherKeyFields()"> <span data-i18n="weather.key.default">Dùng key mặc định</span></label>
+                        <label><input type="radio" name="weatherKeyMode" value="custom" onchange="syncWeatherKeyFields()"> <span data-i18n="weather.key.custom">Tự điền key</span></label>
+                    </div>
+                    <div class="button-container" id="weatherKeyRow" style="display:none;">
+                        <input type="password" id="weatherApiKey" placeholder="Nhập API key OpenWeatherMap" autocomplete="off" style="width:min(92%, 420px); box-sizing:border-box;">
+                    </div>
+                    <div class="button-container">
+                        <button type="button" onclick="saveWeatherSettings()" data-i18n="weather.save">Lưu cài đặt thời tiết</button>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div id="bot-timezone" class="bot-section" style="display:none;">
-            <h3>🕒 <span data-i18n="sec.timezone">Múi giờ</span></h3>
+        <div id="bot-clock" class="bot-section" style="display:none;">
+            <h3>🕒 <span data-i18n="sec.clock">Hỏi giờ</span></h3>
             <div class="help-box">
                 <strong data-i18n="common.howto">Cách dùng</strong>
                 <ol>
-                    <li data-i18n="tz.help1">Chọn múi giờ gần bạn nhất (vd. Asia/Ho_Chi_Minh ≈ Asia/Bangkok).</li>
-                    <li data-i18n="tz.help2">Bấm Lưu múi giờ.</li>
+                    <li data-i18n="clock.help1">Bật hỏi giờ thì câu “mấy giờ rồi” chạy đồng hồ theo múi giờ đã chọn, hiện giờ trên mặt robot và đọc giờ.</li>
+                    <li data-i18n="clock.help2">Tắt thì câu hỏi giờ đi theo hội thoại AI bình thường, và phần chọn múi giờ được ẩn.</li>
+                    <li data-i18n="clock.help3">Nếu ở Việt Nam, chọn Asia/Bangkok. Múi giờ này cùng giờ với Việt Nam.</li>
                 </ol>
             </div>
-            <div class="button-container">
-                <select name="timezone" id="timezone">
+
+            <div class="weather-block">
+                <h4 data-i18n="clock.group.switch">Bật tắt hỏi giờ</h4>
+                <p class="weather-note" data-i18n="clock.switch.note">Bật thì hiện phần chọn múi giờ. Tắt thì phần chọn múi giờ được ẩn.</p>
+                <div class="bot-opt-list" role="radiogroup" aria-label="Bật tắt hỏi giờ">
+                    <label>
+                        <input type="radio" name="clockSelfControlMode" value="off" checked onchange="onClockSelfControlToggle()">
+                        <span data-i18n="clock.off">Tắt self-control hỏi giờ</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="clockSelfControlMode" value="on" onchange="onClockSelfControlToggle()">
+                        <span data-i18n="clock.enable">Bật self-control hỏi giờ</span>
+                    </label>
+                </div>
+                <div id="timeSettingsStatus" class="faces-status" style="display:none;"></div>
+            </div>
+
+            <div id="timeDetails" hidden>
+                <div class="weather-block">
+                    <h4 data-i18n="clock.group.zone">Múi giờ để hiện giờ</h4>
+                    <p class="weather-note" data-i18n="clock.zone.note">Đồng hồ dùng múi giờ này khi hiện và đọc giờ. Nếu ở Việt Nam, chọn Asia/Bangkok.</p>
+                    <div class="button-container">
+                        <select name="timezone" id="timezone" style="width:min(92%, 420px); box-sizing:border-box; min-height:44px; font-size:15px;">
                     <option value="Pacific/Honolulu">Pacific/Honolulu</option>
                     <option value="America/Juneau">America/Juneau</option>
                     <option value="America/Los_Angeles">America/Los_Angeles</option>
@@ -511,25 +580,105 @@
                     <option value="Australia/Sydney">Australia/Sydney</option>
                     <option value="Australia/Auckland">Australia/Auckland</option>
                 </select>
-                <button id="timezoneSet" onclick="setTimezone()" data-i18n="tz.save">Lưu múi giờ</button>
+                        <button id="timezoneSet" onclick="setTimezone()" data-i18n="tz.save">Lưu múi giờ</button>
+                    </div>
+                    <div id="timeZoneStatus" class="faces-status" style="display:none;"></div>
+                </div>
             </div>
         </div>
 
-        <div id="bot-temp" class="bot-section" style="display:none;">
-            <h3>🌡 <span data-i18n="sec.temp">Đơn vị nhiệt</span></h3>
-            <div class="help-box">
-                <strong data-i18n="common.howto">Cách dùng</strong>
-                <ol>
-                    <li data-i18n="temp.help1">Chọn °C hoặc °F rồi Lưu.</li>
-                    <li data-i18n="temp.help2">Ảnh hưởng cách robot nói về nhiệt độ.</li>
-                </ol>
+        <div id="bot-network" class="bot-section" style="display:none;">
+            <h3>🌐 <span data-i18n="bot.network">Cài đặt mạng</span></h3>
+
+            <div id="bot-wifi-setup" class="weather-block">
+                <h4>📶 Chế độ bắt WiFi khi mất mạng</h4>
+                <div class="help-box">
+                    <ol>
+                        <li>Đang có WiFi: chỉ lưu lựa chọn, không ngắt kết nối hiện tại.</li>
+                        <li>Mất WiFi: robot dùng Bluetooth hoặc phát hotspot tùy lựa chọn bên dưới.</li>
+                    </ol>
+                </div>
+                <div id="wifiModeStatus" class="faces-status" style="display:none;"></div>
+                <div class="bot-opt-list">
+                    <label><input type="radio" name="wifiSetupMode" value="ble" onchange="setWifiSetupMode('ble')"> Bluetooth (BLE)</label>
+                    <label><input type="radio" name="wifiSetupMode" value="hotspot" onchange="setWifiSetupMode('hotspot')"> Hotspot mở (không mật khẩu)</label>
+                </div>
+                <div id="wifiModeGuideBle" class="help-box" style="display:none;">
+                    <strong>Bluetooth (BLE) — hướng dẫn bắt WiFi</strong>
+                    <ol>
+                        <li>Mở <a href="https://wpsetup.keriganc.com/html/main.html" target="_blank" rel="noopener noreferrer">Vector Web Setup</a> bằng Chrome hoặc Edge.</li>
+                        <li>Đặt robot lên đế sạc.</li>
+                        <li>Nhấn nút lưng 2 lần nhanh; chờ mặt robot hiện mã ghép nối gồm 6 ký tự.</li>
+                        <li>Trên Web Setup, bấm <b>Pair</b>, chọn robot rồi nhập đúng 6 ký tự đang hiện trên mặt.</li>
+                        <li>Chọn WiFi nhà, nhập mật khẩu và chờ robot kết nối hoàn tất.</li>
+                    </ol>
+                    <p>Nếu ghép nối hoặc bắt WiFi bị lỗi: tắt robot, mở lại, đặt lên đế sạc rồi nhấn nút lưng 2 lần và thực hiện lại từ đầu.</p>
+                </div>
+                <div id="wifiModeGuideHotspot" class="help-box" style="display:none;">
+                    <strong>Hotspot mở — hướng dẫn bắt WiFi</strong>
+                    <p>Khi mất WiFi, kết nối điện thoại hoặc máy tính vào hotspot mang tên robot, mở <code>http://192.168.4.1/</code>, chọn WiFi nhà rồi nhập mật khẩu.</p>
+                </div>
             </div>
-            <div class="button-container">
-                <select name="tUnits" id="tUnits">
-                    <option value="c" data-i18n="temp.c">Độ C (Celsius)</option>
-                    <option value="f" data-i18n="temp.f">Độ F (Fahrenheit)</option>
-                </select>
-                <button onclick="setTempUnits()" data-i18n="temp.save">Lưu đơn vị</button>
+
+            <div id="bot-dns" class="weather-block">
+                <h4>🌐 <span data-i18n="sec.dns">DNS</span></h4>
+                <div class="help-box">
+                    <strong data-i18n="common.howto">Cách dùng</strong>
+                    <ol>
+                        <li data-i18n="dns.help1">Mặc định robot dùng DNS của router.</li>
+                        <li data-i18n="dns.help2">Nếu router chặn hoặc phân giải sai Xiaozhi hay Gemini, chọn DNS công cộng 8.8.8.8 và 1.1.1.1.</li>
+                        <li data-i18n="dns.help3">Chọn một mục là robot chuyển ngay. Có thể chuyển lại DNS router bất cứ lúc nào.</li>
+                    </ol>
+                </div>
+                <div class="bot-opt-list" role="radiogroup" aria-label="DNS">
+                    <label>
+                        <input type="radio" name="dnsMode" value="dhcp" checked onchange="if (this.checked) setDnsMode('dhcp')">
+                        <span data-i18n="dns.dhcp">DNS của router (mặc định)</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="dnsMode" value="public" onchange="if (this.checked) setDnsMode('public')">
+                        <span data-i18n="dns.public">DNS công cộng 8.8.8.8 và 1.1.1.1</span>
+                    </label>
+                </div>
+                <div id="dnsStatus" class="faces-status" style="display:none;"></div>
+                <p id="dnsResolvHint" class="weather-note"></p>
+            </div>
+
+            <div id="bot-remote" class="weather-block">
+                <h4>🌐 <span data-i18n="ctrl.remote">Ngoài mạng</span></h4>
+                <div class="ctrl-remote-card" data-remote-panel>
+                    <div class="ctrl-remote-head">
+                        <div class="ctrl-remote-title-row">
+                            <div class="ctrl-remote-title" data-i18n="ctrl.remote">Ngoài mạng</div>
+                            <button type="button" class="ctrl-remote-more" onclick="ctrlRemoteHelpToggle(this)" aria-expanded="false" data-i18n="ctrl.remote_more">Chi tiết</button>
+                        </div>
+                        <div class="ctrl-remote-sub" data-i18n="ctrl.remote_sub" data-i18n-html="1">Dùng khi điện thoại <b>không cùng Wi‑Fi nhà</b> với robot (ví dụ đang đi đường dùng 4G, hoặc Wi‑Fi quán cà phê).</div>
+                    </div>
+                    <div class="ctrl-remote-explain" hidden>
+                        <p data-i18n="ctrl.remote_why" data-i18n-html="1"><b>Vì sao cần?</b> IP kiểu <code>192.168.x.x</code> chỉ mở được trong nhà. Ra ngoài mạng thì trình duyệt không vào được địa chỉ đó — phải bật link HTTPS công khai bên dưới.</p>
+                        <ol>
+                            <li data-i18n="ctrl.remote_s1" data-i18n-html="1">Bấm <b>Bật link</b> (robot cần Internet).</li>
+                            <li data-i18n="ctrl.remote_s2" data-i18n-html="1">Đợi hiện ô link → bấm <b>Copy</b>.</li>
+                            <li data-i18n="ctrl.remote_s3" data-i18n-html="1">Dán link vào trình duyệt trên điện thoại (4G / Wi‑Fi khác) — mở trang Điều khiển giống trang này.</li>
+                            <li data-i18n="ctrl.remote_s4" data-i18n-html="1">Trên trang đó bấm <b>Chiếm quyền</b> rồi lái như bình thường.</li>
+                            <li data-i18n="ctrl.remote_s5" data-i18n-html="1">Xong việc: quay lại đây bấm <b>Tắt</b> để hủy link.</li>
+                        </ol>
+                        <p class="ctrl-remote-warn" data-i18n="ctrl.remote_warn" data-i18n-html="1">⚠ Link <b>không tự hết hạn</b> — ai có link đều có thể điều khiển robot. Chỉ chia cho người tin tưởng và nhớ <b>Tắt</b> khi xong.</p>
+                    </div>
+                    <div class="ctrl-session ctrl-remote-toggle" role="group" aria-label="Remote share">
+                        <button type="button" class="ctrl-seg is-active" data-remote-off onclick="ctrlRemoteToggle(false)" data-i18n="ctrl.remote_off">Tắt</button>
+                        <button type="button" class="ctrl-seg" data-remote-on onclick="ctrlRemoteToggle(true)" data-i18n="ctrl.remote_on">Bật link</button>
+                    </div>
+                    <div class="ctrl-remote-box" data-remote-box hidden>
+                        <div class="ctrl-remote-link-label" data-i18n="ctrl.remote_link">Link điều khiển</div>
+                        <div class="ctrl-remote-row">
+                            <input type="text" data-remote-url readonly placeholder="…" aria-label="Remote control URL">
+                            <button type="button" class="ctrl-remote-copy" onclick="ctrlRemoteCopy()" data-i18n="ctrl.remote_copy">Copy</button>
+                        </div>
+                        <p class="ctrl-remote-after" data-i18n="ctrl.remote_after" data-i18n-html="1">Mở link vừa copy trên điện thoại <b>không cùng Wi‑Fi nhà</b>. Robot vẫn phải bật và có Internet.</p>
+                        <p class="ctrl-remote-status" data-remote-status></p>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -710,37 +859,6 @@
             <div id="statsSection" class="stats-list"></div>
         </div>
 
-        <div id="bot-wifi-setup" class="bot-section" style="display:none;">
-            <h3>📶 Chế độ bắt WiFi khi mất mạng</h3>
-            <div class="help-box">
-                <ol>
-                    <li>Đang có WiFi: chỉ lưu lựa chọn, không ngắt kết nối hiện tại.</li>
-                    <li>Mất WiFi: robot dùng Bluetooth hoặc phát hotspot tùy lựa chọn bên dưới.</li>
-                </ol>
-            </div>
-            <div id="wifiModeStatus" class="faces-status" style="display:none;"></div>
-            <div class="bot-opt-list">
-                <label><input type="radio" name="wifiSetupMode" value="ble" onchange="setWifiSetupMode('ble')"> Bluetooth (BLE)</label>
-                <label><input type="radio" name="wifiSetupMode" value="hotspot" onchange="setWifiSetupMode('hotspot')"> Hotspot mở (không mật khẩu)</label>
-            </div>
-            <hr class="smallhr">
-            <div id="wifiModeGuideBle" class="help-box" style="display:none;">
-                <strong>Bluetooth (BLE) — hướng dẫn bắt WiFi</strong>
-                <ol>
-                    <li>Mở <a href="https://wpsetup.keriganc.com/html/main.html" target="_blank" rel="noopener noreferrer">Vector Web Setup</a> bằng Chrome hoặc Edge.</li>
-                    <li>Đặt robot lên đế sạc.</li>
-                    <li>Nhấn nút lưng 2 lần nhanh; chờ mặt robot hiện mã ghép nối gồm 6 ký tự.</li>
-                    <li>Trên Web Setup, bấm <b>Pair</b>, chọn robot rồi nhập đúng 6 ký tự đang hiện trên mặt.</li>
-                    <li>Chọn WiFi nhà, nhập mật khẩu và chờ robot kết nối hoàn tất.</li>
-                </ol>
-                <p>Nếu ghép nối hoặc bắt WiFi bị lỗi: tắt robot, mở lại, đặt lên đế sạc rồi nhấn nút lưng 2 lần và thực hiện lại từ đầu.</p>
-            </div>
-            <div id="wifiModeGuideHotspot" class="help-box" style="display:none;">
-                <strong>Hotspot mở — hướng dẫn bắt WiFi</strong>
-                <p>Khi mất WiFi, kết nối điện thoại hoặc máy tính vào hotspot mang tên robot, mở <code>http://192.168.4.1/</code>, chọn WiFi nhà rồi nhập mật khẩu.</p>
-            </div>
-        </div>
-
         <div id="bot-conv" class="bot-section" style="display:none;">
             <h3>🎙 <span data-i18n="sec.conv">Hành vi mở micro khi giao tiếp</span></h3>
             <div class="help-box">
@@ -857,7 +975,7 @@
         </div>
 
         <div id="bot-selfctrl" class="bot-section" style="display:none;">
-            <h3>🎬 <span data-i18n="sec.selfctrl">Sau khi self-control xong</span></h3>
+            <h3>🎬 <span data-i18n="sec.selfctrl">Self-control</span></h3>
             <div class="help-box">
                 <p data-i18n="scr.help" data-i18n-html="1">Khi bạn <b>nói</b> với AI để robot làm động tác (nhảy, pháo hoa, …), chọn bên dưới robot xử lý thế nào khi hành động xong.</p>
                 <ul>
@@ -872,22 +990,12 @@
                 <label><input type="radio" name="selfControlResumeMode" value="old" onchange="setSelfControlResume(false)"> <span data-i18n="scr.old">Cũ — đóng mic đến khi đánh thức</span></label>
                 <label><input type="radio" name="selfControlResumeMode" value="new" checked onchange="setSelfControlResume(true)"> <span data-i18n="scr.new">Mới — nói “xong hành động” rồi mở micro</span></label>
             </div>
-        </div>
-
-        <div id="bot-ttsplays" class="bot-section" style="display:none;">
-            <h3>🔈 <span data-i18n="sec.ttsplays">Phát giọng AI</span></h3>
-            <div class="help-box">
-                <p data-i18n="ttp.help" data-i18n-html="1">Cách <b>vic-cloud</b> đưa PCM ra loa (MultiMedia2). Không đổi âm lượng hệ thống / Wwise.</p>
-                <ul>
-                    <li data-i18n="ttp.rule_classic">Cũ: FIFO + pad silence giữa câu (hành vi hiện tại).</li>
-                    <li data-i18n="ttp.rule_smooth">Mới: prefill ~360ms rồi ghi liên tục (kiểu Xiaozhi ESP32, ít giật hơn).</li>
-                </ul>
-                <p class="help-warn" data-i18n="ttp.warn">Có hiệu lực từ lần “Hey Vector” / câu TTS tiếp theo. Mặc định = mới. Có thể đổi lại bất cứ lúc nào.</p>
+            <div class="help-box" style="margin-top:14px;">
+                <p>Khi khớp self-control, chọn robot nói mô tả rồi mới làm, hoặc làm ngay mà không phát audio mô tả.</p>
             </div>
-            <div id="ttsPlaybackStatus" class="faces-status" style="display:none;"></div>
             <div class="bot-opt-list">
-                <label><input type="radio" name="ttsPlaybackMode" value="classic" onchange="setTTSPlayback('classic')"> <span data-i18n="ttp.classic">Cũ — FIFO + pad giữa câu</span></label>
-                <label><input type="radio" name="ttsPlaybackMode" value="smooth" checked onchange="setTTSPlayback('smooth')"> <span data-i18n="ttp.smooth">Mới — prefill liên tục (ESP-like)</span></label>
+                <label><input type="radio" name="selfControlImmediateMode" value="speak" checked onchange="setSelfControlImmediate(false)"> Nói mô tả xong rồi mới làm hành động</label>
+                <label><input type="radio" name="selfControlImmediateMode" value="now" onchange="setSelfControlImmediate(true)"> Làm hành động ngay, không phát audio mô tả</label>
             </div>
         </div>
 
@@ -913,43 +1021,6 @@
                 <button type="button" onclick="saveMusicSettings()">Lưu</button>
                 <button type="button" onclick="resetMusicServerUrl()">Về mặc định</button>
                 <button type="button" onclick="testMusicServer()">Thử server</button>
-            </div>
-        </div>
-
-        <div id="bot-remote" class="bot-section" style="display:none;">
-            <h3>🌐 <span data-i18n="ctrl.remote">Ngoài mạng</span></h3>
-            <div class="ctrl-remote-card" data-remote-panel>
-                <div class="ctrl-remote-head">
-                    <div class="ctrl-remote-title-row">
-                        <div class="ctrl-remote-title" data-i18n="ctrl.remote">Ngoài mạng</div>
-                        <button type="button" class="ctrl-remote-more" onclick="ctrlRemoteHelpToggle(this)" aria-expanded="false" data-i18n="ctrl.remote_more">Chi tiết</button>
-                    </div>
-                    <div class="ctrl-remote-sub" data-i18n="ctrl.remote_sub" data-i18n-html="1">Dùng khi điện thoại <b>không cùng Wi‑Fi nhà</b> với robot (ví dụ đang đi đường dùng 4G, hoặc Wi‑Fi quán cà phê).</div>
-                </div>
-                <div class="ctrl-remote-explain" hidden>
-                    <p data-i18n="ctrl.remote_why" data-i18n-html="1"><b>Vì sao cần?</b> IP kiểu <code>192.168.x.x</code> chỉ mở được trong nhà. Ra ngoài mạng thì trình duyệt không vào được địa chỉ đó — phải bật link HTTPS công khai bên dưới.</p>
-                    <ol>
-                        <li data-i18n="ctrl.remote_s1" data-i18n-html="1">Bấm <b>Bật link</b> (robot cần Internet).</li>
-                        <li data-i18n="ctrl.remote_s2" data-i18n-html="1">Đợi hiện ô link → bấm <b>Copy</b>.</li>
-                        <li data-i18n="ctrl.remote_s3" data-i18n-html="1">Dán link vào trình duyệt trên điện thoại (4G / Wi‑Fi khác) — mở trang Điều khiển giống trang này.</li>
-                        <li data-i18n="ctrl.remote_s4" data-i18n-html="1">Trên trang đó bấm <b>Chiếm quyền</b> rồi lái như bình thường.</li>
-                        <li data-i18n="ctrl.remote_s5" data-i18n-html="1">Xong việc: quay lại đây bấm <b>Tắt</b> để hủy link.</li>
-                    </ol>
-                    <p class="ctrl-remote-warn" data-i18n="ctrl.remote_warn" data-i18n-html="1">⚠ Link <b>không tự hết hạn</b> — ai có link đều có thể điều khiển robot. Chỉ chia cho người tin tưởng và nhớ <b>Tắt</b> khi xong.</p>
-                </div>
-                <div class="ctrl-session ctrl-remote-toggle" role="group" aria-label="Remote share">
-                    <button type="button" class="ctrl-seg is-active" data-remote-off onclick="ctrlRemoteToggle(false)" data-i18n="ctrl.remote_off">Tắt</button>
-                    <button type="button" class="ctrl-seg" data-remote-on onclick="ctrlRemoteToggle(true)" data-i18n="ctrl.remote_on">Bật link</button>
-                </div>
-                <div class="ctrl-remote-box" data-remote-box hidden>
-                    <div class="ctrl-remote-link-label" data-i18n="ctrl.remote_link">Link điều khiển</div>
-                    <div class="ctrl-remote-row">
-                        <input type="text" data-remote-url readonly placeholder="…" aria-label="Remote control URL">
-                        <button type="button" class="ctrl-remote-copy" onclick="ctrlRemoteCopy()" data-i18n="ctrl.remote_copy">Copy</button>
-                    </div>
-                    <p class="ctrl-remote-after" data-i18n="ctrl.remote_after" data-i18n-html="1">Mở link vừa copy trên điện thoại <b>không cùng Wi‑Fi nhà</b>. Robot vẫn phải bật và có Internet.</p>
-                    <p class="ctrl-remote-status" data-remote-status></p>
-                </div>
             </div>
         </div>
 
@@ -2376,7 +2447,6 @@
     <script src="js/whats-new.js"></script>
     <script src="js/face-greet.js"></script>
     <script src="js/self-control-resume.js"></script>
-    <script src="js/tts-playback.js"></script>
     <script src="js/silence-prompt.js"></script>
     <script src="js/freq.js"></script>
     <script src="js/wake-engine.js"></script>
@@ -2384,6 +2454,9 @@
     <script src="js/auto-update.js"></script>
     <script src="js/sensitivity-pv.js"></script>
     <script src="js/jdoc-settings.js"></script>
+    <script src="js/dns-settings.js"></script>
+    <script src="js/weather-settings.js"></script>
+    <script src="js/time-settings.js"></script>
     <script src="js/faces.js"></script>
     <script src="js/photos.js"></script>
     <script src="js/xiaozhi.js"></script>
