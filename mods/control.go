@@ -67,11 +67,14 @@ func (m *Control) HTTP(w http.ResponseWriter, r *http.Request) {
 		stopCamFlag()
 		vars.HTTPSuccess(w, r)
 	case "status":
-		fmt.Fprintf(w, `{"assuming":%v,"cam":%v,"mic":%v,"robotMic":%v}`,
+		fmt.Fprintf(w, `{"assuming":%v,"cam":%v,"mic":%v,"robotMic":%v,"robotMicCh":%d}`,
 			atomic.LoadInt32(&bcAssuming) == 1,
 			atomic.LoadInt32(&camStreaming) == 1,
 			atomic.LoadInt32(&micStreaming) == 1,
-			atomic.LoadInt32(&robotMicStreaming) == 1)
+			atomic.LoadInt32(&robotMicStreaming) == 1,
+			atomic.LoadInt32(&robotMicChannel))
+	case "mic-test-levels":
+		serveMicTestLevels(w, r)
 	case "wheels":
 		lw, _ := strconv.ParseFloat(r.FormValue("lw"), 32)
 		rw, _ := strconv.ParseFloat(r.FormValue("rw"), 32)

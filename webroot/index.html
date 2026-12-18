@@ -87,6 +87,7 @@
             <ol class="help-modal-list">
                 <li data-i18n="ctrl.help1" data-i18n-html="1">Bấm <b>Chiếm quyền</b> trước — lúc đó mới lái / tay / đầu / gương / micro được.</li>
                 <li data-i18n="ctrl.help2" data-i18n-html="1">Dùng joystick / camera khi đang chiếm quyền. Bật <b>Micro</b> để nói qua loa robot; <b>Nghe robot</b> để nghe mic robot trên điện thoại (đàm thoại 2 chiều).</li>
+                <li data-i18n="ctrl.help_mictest" data-i18n-html="1">Muốn kiểm từng mic: chọn <b>Ch0–Ch3</b> trong <b>Test micro</b> → <b>Bắt đầu test</b> → nói gần lỗ mic đó → nghe trên loa máy tính. <b>Nhả quyền</b> để về bình thường.</li>
                 <li data-i18n="ctrl.help3" data-i18n-html="1">Xong thì tắt micro và bấm <b>Nhả quyền</b> — robot mới về trạng thái tự nhiên / Xiaozhi.</li>
                 <li data-i18n="ctrl.help4" data-i18n-html="1">Ở nhà cùng Wi‑Fi với robot: mở trang này bình thường. Muốn điều khiển khi <b>đi ra ngoài / dùng 4G</b>: dùng mục <b>Ngoài mạng</b> (hoặc trong Cài đặt bot).</li>
             </ol>
@@ -2045,6 +2046,34 @@
             </div>
         </div>
         <div class="ctrl-panel-stack">
+            <section class="ctrl-panel-card" aria-labelledby="ctrlMicTestHeading">
+                <div class="ctrl-panel-head">
+                    <span class="ctrl-panel-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="8" cy="16" r="2.2"/><circle cx="16" cy="16" r="2.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></span>
+                    <h3 id="ctrlMicTestHeading" data-i18n="ctrl.mictest_title">Test micro</h3>
+                </div>
+                <p class="ctrl-panel-hint" data-i18n="ctrl.mictest_hint" data-i18n-html="1">Cần <b>Chiếm quyền</b>. Chọn 1 mic → <b>Bắt đầu test</b> → <b>gõ nhẹ</b> lỗ đó: thanh/số kênh đó phải nhảy; loa máy chỉ phát kênh đang chọn. Thanh full đứng yên = chỉ ồn nền, chưa phải test đạt.</p>
+                <div class="ctrl-mictest-map" aria-hidden="true">
+                    <div class="ctrl-mictest-grid">
+                        <button type="button" class="ctrl-mictest-ch is-active" data-ch="0" disabled onclick="ctrlMicTestSelect(0)">Ch0</button>
+                        <button type="button" class="ctrl-mictest-ch" data-ch="1" disabled onclick="ctrlMicTestSelect(1)">Ch1</button>
+                        <span class="ctrl-mictest-front" data-i18n="ctrl.mictest_front">front</span>
+                        <button type="button" class="ctrl-mictest-ch" data-ch="2" disabled onclick="ctrlMicTestSelect(2)">Ch2</button>
+                        <button type="button" class="ctrl-mictest-ch" data-ch="3" disabled onclick="ctrlMicTestSelect(3)">Ch3</button>
+                    </div>
+                </div>
+                <div class="ctrl-mictest-actions">
+                    <button type="button" id="ctrlMicTestStartBtn" class="ctrl-panel-btn" disabled onclick="ctrlMicTestStart()" data-i18n="ctrl.mictest_start">Bắt đầu test</button>
+                    <button type="button" id="ctrlMicTestStopBtn" class="ctrl-panel-btn ctrl-panel-btn-muted" disabled onclick="ctrlMicTestStop()" data-i18n="ctrl.mictest_stop">Dừng</button>
+                </div>
+                <div class="ctrl-mictest-meters" id="ctrlMicTestMeters" hidden aria-label="Per-mic levels">
+                    <div class="ctrl-mictest-meter" data-m="0"><span>Ch0</span><i></i><b>0</b></div>
+                    <div class="ctrl-mictest-meter" data-m="1"><span>Ch1</span><i></i><b>0</b></div>
+                    <div class="ctrl-mictest-meter" data-m="2"><span>Ch2</span><i></i><b>0</b></div>
+                    <div class="ctrl-mictest-meter" data-m="3"><span>Ch3</span><i></i><b>0</b></div>
+                </div>
+                <p class="ctrl-mictest-status" id="ctrlMicTestStatus" hidden></p>
+            </section>
+
             <section class="ctrl-panel-card" aria-labelledby="ctrlSayHeading">
                 <div class="ctrl-panel-head">
                     <span class="ctrl-panel-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a4 4 0 0 0-4 4v3a4 4 0 0 0 8 0V7a4 4 0 0 0-4-4z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></span>

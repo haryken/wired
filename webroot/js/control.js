@@ -103,6 +103,7 @@ function ctrlSetDriveEnabled(on) {
         listen.disabled = !on;
         if (!on) listen.checked = false;
     }
+    ctrlMicTestSetEnabled(!!on);
     const sayIn = document.getElementById('ctrlSayText');
     const sayBtn = document.getElementById('ctrlSayBtn');
     if (sayIn) sayIn.disabled = !on;
@@ -136,6 +137,7 @@ async function ctrlRelease() {
     try {
         await ctrlMicStop();
         await ctrlListenStop();
+        await ctrlMicTestStop();
         await ctrlWheels(0, 0);
         await ctrlLift(0);
         await ctrlHead(0);
@@ -464,9 +466,218 @@ let ctrlListenWS = null;
 let ctrlListenCtx = null;
 let ctrlListenNext = 0;
 
+/* Per-channel mic test (raw Ch0–Ch3 → PC speaker) */
+let ctrlMicTestOn = false;
+let ctrlMicTestCh = 0;
+let ctrlMicTestWS = null;
+let ctrlMicTestCtx = null;
+let ctrlMicTestNext = 0;
+let ctrlMicTestLevelsTimer = null;
+
 function ctrlListenToggle(on) {
     if (on) ctrlListenStart();
     else ctrlListenStop();
+}
+
+function ctrlMicTestSetStatus(msg) {
+    const el = document.getElementById('ctrlMicTestStatus');
+    if (!el) return;
+    if (!msg) {
+        el.hidden = true;
+        el.textContent = '';
+        return;
+    }
+    el.hidden = false;
+    el.textContent = msg;
+}
+
+function ctrlMicTestSetEnabled(on) {
+    // Channel buttons stay clickable while testing so switching mic restarts the stream.
+    document.querySelectorAll('.ctrl-mictest-ch').forEach((btn) => {
+        btn.disabled = !on;
+    });
+    const start = document.getElementById('ctrlMicTestStartBtn');
+    const stop = document.getElementById('ctrlMicTestStopBtn');
+    if (start) start.disabled = !on || ctrlMicTestOn;
+    if (stop) stop.disabled = !on || !ctrlMicTestOn;
+}
+
+async function ctrlMicTestSelect(ch) {
+    ch = ch | 0;
+    if (ch < 0 || ch > 3) return;
+    if (ctrlMicTestOn && ch === ctrlMicTestCh) return;
+    ctrlMicTestCh = ch;
+    document.querySelectorAll('.ctrl-mictest-ch').forEach((btn) => {
+        const n = parseInt(btn.getAttribute('data-ch'), 10);
+        btn.classList.toggle('is-active', n === ctrlMicTestCh);
+        btn.classList.toggle('is-live', ctrlMicTestOn && n === ctrlMicTestCh);
+    });
+    if (ctrlMicTestOn) {
+        ctrlMicTestSetStatus('Đang chuyển sang Ch' + ctrlMicTestCh + '…');
+        await ctrlMicTestStop();
+        await ctrlMicTestStart();
+        return;
+    }
+    ctrlMicTestSetStatus('Đã chọn Ch' + ctrlMicTestCh + ' — bấm Bắt đầu test rồi gõ nhẹ lỗ mic đó (nhìn số/thanh nhảy).');
+}
+
+function ctrlMicTestMarkLive(on) {
+    document.querySelectorAll('.ctrl-mictest-ch').forEach((btn) => {
+        const n = parseInt(btn.getAttribute('data-ch'), 10);
+        btn.classList.toggle('is-live', !!on && n === ctrlMicTestCh);
+        btn.classList.toggle('is-active', n === ctrlMicTestCh);
+    });
+}
+
+async function ctrlMicTestStart() {
+    if (!ctrlAssumed) {
+        ctrlMicTestSetStatus('Cần Chiếm quyền trước.');
+        setControlStatus('Cần Chiếm quyền trước khi test micro.');
+        return;
+    }
+    if (ctrlMicTestOn) return;
+    if (ctrlListenOn) {
+        await ctrlListenStop();
+    }
+    try {
+        ctrlMicTestSetStatus('Đang mở Ch' + ctrlMicTestCh + '…');
+        setControlStatus('Đang mở test micro Ch' + ctrlMicTestCh + '…');
+        ctrlMicTestCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        if (ctrlMicTestCtx.state === 'suspended') await ctrlMicTestCtx.resume();
+        ctrlMicTestNext = ctrlMicTestCtx.currentTime;
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = proto + '//' + location.host + '/api/mods/Control/robot-mic-stream?ch=' + ctrlMicTestCh;
+        ctrlMicTestWS = new WebSocket(wsUrl);
+        ctrlMicTestWS.binaryType = 'arraybuffer';
+        await new Promise((resolve, reject) => {
+            const t = setTimeout(() => reject(new Error('WebSocket timeout')), 8000);
+            ctrlMicTestWS.onopen = () => { clearTimeout(t); resolve(); };
+            ctrlMicTestWS.onerror = () => { clearTimeout(t); reject(new Error('WebSocket error')); };
+        });
+        ctrlMicTestWS.onclose = () => {
+            if (ctrlMicTestOn) {
+                ctrlMicTestOn = false;
+                ctrlMicTestMarkLive(false);
+                ctrlMicTestSetEnabled(ctrlAssumed);
+                ctrlMicTestSetStatus('Test micro đã dừng (kết nối đóng).');
+                setControlStatus('Test micro đã tắt.');
+            }
+            ctrlMicTestCleanup();
+        };
+        ctrlMicTestWS.onmessage = (ev) => {
+            if (typeof ev.data === 'string') {
+                if (ev.data.indexOf('"error"') >= 0) {
+                    ctrlMicTestSetStatus('Lỗi: ' + ev.data);
+                    setControlStatus('Test micro lỗi: ' + ev.data);
+                }
+                return;
+            }
+            ctrlMicTestPlayPCM(ev.data);
+        };
+        ctrlMicTestOn = true;
+        ctrlMicTestMarkLive(true);
+        ctrlMicTestSetEnabled(true);
+        ctrlMicTestLevelsStart();
+        ctrlMicTestSetStatus('Đang nghe Ch' + ctrlMicTestCh + ' trên loa máy — chỉ kênh này phát loa; thanh bên dưới hiện mức cả 4 mic. Gõ nhẹ từng lỗ để so sánh.');
+        setControlStatus('Test micro Ch' + ctrlMicTestCh + ' — âm thanh phát ra loa máy tính.');
+    } catch (e) {
+        ctrlMicTestSetStatus('Không mở được: ' + e.message);
+        setControlStatus('Không mở được test micro: ' + e.message);
+        await ctrlMicTestStop();
+    }
+}
+
+function ctrlMicTestLevelsStart() {
+    const box = document.getElementById('ctrlMicTestMeters');
+    if (box) box.hidden = false;
+    ctrlMicTestLevelsStopTimer();
+    ctrlMicTestLevelsTick();
+    ctrlMicTestLevelsTimer = setInterval(ctrlMicTestLevelsTick, 200);
+}
+
+function ctrlMicTestLevelsStopTimer() {
+    if (ctrlMicTestLevelsTimer) {
+        clearInterval(ctrlMicTestLevelsTimer);
+        ctrlMicTestLevelsTimer = null;
+    }
+}
+
+function ctrlMicTestLevelsStop() {
+    ctrlMicTestLevelsStopTimer();
+    const box = document.getElementById('ctrlMicTestMeters');
+    if (box) box.hidden = true;
+}
+
+async function ctrlMicTestLevelsTick() {
+    if (!ctrlMicTestOn) return;
+    try {
+        const res = await fetch('/api/mods/Control/mic-test-levels', { cache: 'no-store' });
+        const j = await res.json();
+        if (!j || !j.ok || !Array.isArray(j.rms)) return;
+        // Absolute log scale (not relative-to-max) so quiet ambient is low
+        // and a tap/voice makes that bar jump instead of all looking "full".
+        const floor = 80;   // mean-abs below this ≈ idle noise
+        const ceil = 4000;  // hard tap / close speech
+        document.querySelectorAll('.ctrl-mictest-meter').forEach((el) => {
+            const i = parseInt(el.getAttribute('data-m'), 10);
+            const v = Number(j.rms[i]) || 0;
+            const meanAbs = Math.sqrt(Math.max(0, v));
+            let pct = 0;
+            if (meanAbs > floor) {
+                const t = (Math.log(meanAbs) - Math.log(floor)) / (Math.log(ceil) - Math.log(floor));
+                pct = Math.max(0, Math.min(100, Math.round(t * 100)));
+            }
+            el.classList.toggle('is-sel', i === j.sel);
+            const bar = el.querySelector('i');
+            if (bar) bar.style.setProperty('--lvl', pct + '%');
+            const b = el.querySelector('b');
+            if (b) b.textContent = String(Math.round(meanAbs));
+        });
+        if (typeof j.sel === 'number' && j.sel === ctrlMicTestCh) {
+            // keep status informative while levels move
+        } else if (typeof j.sel === 'number' && j.sel !== ctrlMicTestCh) {
+            ctrlMicTestSetStatus('Cảnh báo: robot đang phát Ch' + j.sel + ' (UI chọn Ch' + ctrlMicTestCh + ') — bấm lại kênh để đồng bộ.');
+        }
+    } catch (_) {}
+}
+
+function ctrlMicTestPlayPCM(buf) {
+    if (!ctrlMicTestCtx || !buf || buf.byteLength < 2) return;
+    const samples = buf.byteLength >> 1;
+    const i16 = new Int16Array(buf);
+    const f32 = new Float32Array(samples);
+    for (let i = 0; i < samples; i++) f32[i] = i16[i] / 32768;
+    const ab = ctrlMicTestCtx.createBuffer(1, samples, 16000);
+    ab.copyToChannel(f32, 0);
+    const src = ctrlMicTestCtx.createBufferSource();
+    src.buffer = ab;
+    src.connect(ctrlMicTestCtx.destination);
+    const now = ctrlMicTestCtx.currentTime;
+    if (ctrlMicTestNext < now + 0.02) ctrlMicTestNext = now + 0.02;
+    src.start(ctrlMicTestNext);
+    ctrlMicTestNext += ab.duration;
+}
+
+function ctrlMicTestCleanup() {
+    try { if (ctrlMicTestWS) ctrlMicTestWS.close(); } catch (_) {}
+    ctrlMicTestWS = null;
+    try { if (ctrlMicTestCtx) ctrlMicTestCtx.close(); } catch (_) {}
+    ctrlMicTestCtx = null;
+    ctrlMicTestNext = 0;
+}
+
+async function ctrlMicTestStop() {
+    const wasOn = ctrlMicTestOn;
+    ctrlMicTestOn = false;
+    ctrlMicTestMarkLive(false);
+    ctrlMicTestLevelsStop();
+    ctrlMicTestCleanup();
+    ctrlMicTestSetEnabled(ctrlAssumed);
+    if (wasOn) {
+        try { await fetch('/api/mods/Control/robot-mic-stop', { method: 'POST' }); } catch (_) {}
+        ctrlMicTestSetStatus('Đã dừng test Ch' + ctrlMicTestCh + '.');
+        setControlStatus('Đã dừng test micro.');
+    }
 }
 
 function ctrlSetListenSwitch(on) {
@@ -498,6 +709,9 @@ async function ctrlListenStart() {
         return;
     }
     if (ctrlListenOn) return;
+    if (ctrlMicTestOn) {
+        await ctrlMicTestStop();
+    }
     try {
         setControlStatus('Đang mở nghe mic robot…');
         ctrlListenCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
