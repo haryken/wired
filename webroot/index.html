@@ -1838,6 +1838,7 @@
                     <li data-i18n="voice.misc_p8">Pin còn bao nhiêu / kiểm tra pin / đang sạc chưa / how much battery (MCP self.battery.get)</li>
                     <li data-i18n="voice.misc_p9">Giơ tay lên / hands up / né đạn (Hands-UP + SFX EMO)</li>
                     <li data-i18n="voice.misc_p10">Múa lân / lion dance (mặt lân + nhảy + nhạc 30s)</li>
+                    <li data-i18n="voice.misc_p11">Merry Christmas / nhạc merry christmas (mắt live + FX + nhạc ~42s)</li>
                 </ul>
             </div>
 
@@ -1849,6 +1850,7 @@
                     <li data-i18n="voice.shows_p2" data-i18n-html="1"><b>Hát</b> — “hát đi”, “hát bài”, “sing”, “sing a song” (random trong 39 bài Cozmo)</li>
                     <li data-i18n="voice.shows_p3" data-i18n-html="1"><b>Giơ tay lên</b> — “giơ tay lên”, “né đạn”, “put your hands up”, “hands up”, “hand up” (+ SFX EMO)</li>
                     <li data-i18n="voice.shows_p4" data-i18n-html="1"><b>Múa lân</b> — “múa lân”, “múa lân đi”, “lion dance” (mặt lân + nhảy + nhạc 30s)</li>
+                    <li data-i18n="voice.shows_p5" data-i18n-html="1"><b>Merry Christmas</b> — “merry christmas”, “nhạc merry christmas”, “christmas song” (mắt live đổi màu + quả châu + nhạc ~42s)</li>
                 </ul>
                 <p class="help-warn" style="margin-top:8px;" data-i18n="voice.shows_warn" data-i18n-html="1">Thêm show tương tự: cập nhật bảng này trên <code>:8080</code> (<code>webroot/index.html</code>).</p>
             </div>
@@ -1903,6 +1905,7 @@
                     <li>firetruck · fire truck · siren · xe cứu hỏa · còi xe</li>
                     <li>put your hands up · hands up · hand up</li>
                     <li>lion dance · liondance · múa lân</li>
+                    <li>merry christmas · christmas song · nhạc merry christmas</li>
                 </ul>
             </div>
 
@@ -1913,6 +1916,7 @@
                     <li><b>Sing</b> — sing / sing a song / hát / hát đi</li>
                     <li><b>Hands up</b> — put your hands up / hands up / hand up</li>
                     <li><b>Lion dance</b> — lion dance / liondance / múa lân / múa lân đi</li>
+                    <li><b>Merry Christmas</b> — merry christmas / christmas song / nhạc merry christmas</li>
                 </ul>
             </div>
         </div>
@@ -2325,6 +2329,19 @@
         <h2 data-i18n="news.h2">✨ Tính năng mới</h2>
         <p class="bot-intro" data-i18n="news.intro">Những gì vừa thêm vào robot, mới nhất ở trên. Bấm nút trong từng mục để tới chỗ cài đặt.</p>
         <div class="news-list">
+            <section class="news-card" data-added="2026-12-22">
+                <div class="news-head">
+                    <h3 class="news-title">🎄 <span data-i18n="news.christmas_title">Merry Christmas — nhạc Giáng sinh</span></h3>
+                    <span class="news-meta"><span class="news-new" hidden data-i18n="news.badge_new">Mới</span><time class="news-date" datetime="2026-12-22"></time></span>
+                </div>
+                <p class="news-where" data-i18n="news.christmas_where">Lệnh thoại → Show ngắn · AI giao tiếp / Vosk</p>
+                <ul class="news-points">
+                    <li data-i18n="news.christmas_p1" data-i18n-html="1">Nói <b>“merry christmas”</b> hoặc <b>“nhạc merry christmas”</b> (AI). Vosk: <b>merry christmas</b> / <b>christmas song</b>.</li>
+                    <li data-i18n="news.christmas_p2">Robot nhảy tại chỗ ~42 giây, mắt ProceduralFace nheo và đổi màu theo bài, quả châu / sao phủ lên mắt. Nhạc theo âm lượng hệ thống.</li>
+                    <li data-i18n="news.christmas_p3">“Happy holidays” vẫn là lời chúc lễ ngắn. Hết show thì theo mục Sau self-control.</li>
+                </ul>
+                <button type="button" class="news-go" onclick="newsGo('#voice')" data-i18n="news.christmas_btn">Mở Lệnh thoại</button>
+            </section>
             <section class="news-card" data-added="2026-12-21">
                 <div class="news-head">
                     <h3 class="news-title">🦁 <span data-i18n="news.liondance_title">Múa lân — Lion dance</span></h3>
