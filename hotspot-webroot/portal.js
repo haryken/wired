@@ -1,5 +1,10 @@
 function portalActivate(target) {
     if (!target || !document.querySelector(target)) target = '#botsettings';
+    // Follow holds the only camera stream. Leaving bot settings must release it.
+    const bot = document.getElementById('botsettings');
+    if (bot && bot.classList.contains('active') && target !== '#botsettings' && typeof followViewStop === 'function') {
+        followViewStop();
+    }
     document.querySelectorAll('.tab-content').forEach((panel) => {
         panel.classList.toggle('active', '#' + panel.id === target);
     });

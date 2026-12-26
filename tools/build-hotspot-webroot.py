@@ -32,6 +32,9 @@ scripts = [
     "wakeword-pv.js",
     "sensitivity-pv.js",
     "jdoc-settings.js",
+    "dns-settings.js",
+    "weather-settings.js",
+    "time-settings.js",
     "faces.js",
     "photos.js",
     "xiaozhi.js",
@@ -43,6 +46,9 @@ scripts = [
     "wifi-mode.js",
     "listen-mode.js",
     "face-greet.js",
+    "follow-person.js",
+    "self-control-resume.js",
+    "silence-prompt.js",
     "music-settings.js",
 ]
 script_tags = "\n".join(
