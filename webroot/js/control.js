@@ -449,7 +449,8 @@ function ctrlCamStop() {
         box.innerHTML = ctrlCamPlaceholderHTML();
     }
     ctrlSetCamSwitch(false);
-    fetch('/api/mods/Control/stop_cam', { method: 'POST' }).catch(() => {});
+    // Follow and free time wait on this promise before they open the shared camera stream.
+    window.wireosCamStop = fetch('/api/mods/Control/stop_cam', { method: 'POST' }).catch(() => {});
     setControlStatus('Camera tắt (Camera OFF)');
 }
 

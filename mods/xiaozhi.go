@@ -54,6 +54,9 @@ type XiaozhiCfg struct {
 	MusicServerURL string `json:"music_server_url,omitempty"`
 	// FaceGreet: vic-cloud greets ("xin chào" detect) when Vector sees a person arrive.
 	FaceGreet bool `json:"face_greet,omitempty"`
+	// FollowPerson: vic-engine follows a face, or a body if the face is lost. Default off.
+	// vic-cloud must keep this key when it rewrites xiaozhi.json.
+	FollowPerson bool `json:"follow_person,omitempty"`
 	// FaceGreetEveryMin: minimum minutes between face greetings; unset = 5, 0 = no wait.
 	FaceGreetEveryMin *int `json:"face_greet_every_min,omitempty"`
 	// SelfControlResume: after AI voice self-control finishes, detect "xong hành
@@ -1047,6 +1050,66 @@ func (m *Xiaozhi) HTTP(w http.ResponseWriter, r *http.Request) {
 		cfg, _ := loadXiaozhiCfg()
 		ensureXiaozhiDefaults(&cfg)
 		cfg.ListenMode = xiaozhiListenVAD
+		if err := saveXiaozhiCfg(cfg); err != nil {
+			vars.HTTPError(w, r, "save failed: "+err.Error())
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status": "success",
+			"config": cfg,
+		})
+		return
+
+	// follow_view: live face/body boxes and follow action written by vic-engine
+	// to /tmp/wireos-follow-view.json. live is true only while that file is at most 2 seconds old.
+	case vars.IsEndpoint(r, "follow_view"):
+		cfg, _ := loadXiaozhiCfg()
+		ensureXiaozhiDefaults(&cfg)
+		out := map[string]interface{}{
+			"enabled":  cfg.FollowPerson,
+			"live":     false,
+			"stale":    true,
+			"active":   false,
+			"imgW":     640,
+			"imgH":     360,
+			"faces":    []interface{}{},
+			"people":   []interface{}{},
+			"sees":     "none",
+			"seesFace": false,
+			"seesBody": false,
+			"action":   "wait",
+		}
+		const viewPath = "/tmp/wireos-follow-view.json"
+		if data, err := os.ReadFile(viewPath); err == nil {
+			var view map[string]interface{}
+			if json.Unmarshal(data, &view) == nil {
+				for k, v := range view {
+					out[k] = v
+				}
+			}
+			if info, statErr := os.Stat(viewPath); statErr == nil {
+				fresh := time.Since(info.ModTime()) <= 2*time.Second
+				out["live"] = fresh
+				out["stale"] = !fresh
+			}
+		}
+		out["enabled"] = cfg.FollowPerson
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(out)
+		return
+
+	// set_follow_person: vic-engine reads follow_person from xiaozhi.json about every 0.5 s.
+	// Default off. Takes effect without a restart. Only this key is meant to change here.
+	case vars.IsEndpoint(r, "set_follow_person"):
+		v := strings.TrimSpace(r.FormValue("enabled"))
+		if v == "" {
+			vars.HTTPError(w, r, "enabled required")
+			return
+		}
+		cfg, _ := loadXiaozhiCfg()
+		ensureXiaozhiDefaults(&cfg)
+		cfg.FollowPerson = v == "true" || v == "1" || v == "on"
 		if err := saveXiaozhiCfg(cfg); err != nil {
 			vars.HTTPError(w, r, "save failed: "+err.Error())
 			return

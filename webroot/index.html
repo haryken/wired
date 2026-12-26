@@ -270,6 +270,10 @@
                 <span class="bot-ico" aria-hidden="true">👋</span>
                 <span data-i18n="bot.facegreet">Chào khi thấy người</span>
             </button>
+            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-follow')">
+                <span class="bot-ico" aria-hidden="true">👀</span>
+                <span data-i18n="bot.follow">Đi theo người</span>
+            </button>
             <button type="button" class="bot-nav-item" onclick="showBotSection('bot-selfctrl')">
                 <span class="bot-ico" aria-hidden="true">🎬</span>
                 <span data-i18n="bot.selfctrl">Self-control</span>
@@ -972,6 +976,41 @@
             <div class="face-greet-every">
                 <div class="face-greet-every-title" data-i18n="facegreet.every_lbl">Khoảng cách giữa hai lần chào:</div>
                 <div id="faceGreetEvery" class="face-greet-chips" role="radiogroup"></div>
+            </div>
+        </div>
+
+        <!-- Desk follow. The switch and live view are wired in js/follow-person.js. Default off. -->
+        <div id="bot-follow" class="bot-section" style="display:none;">
+            <h3>👀 <span data-i18n="sec.follow">Đi theo người</span></h3>
+            <div class="help-box">
+                <p data-i18n="follow.help" data-i18n-html="1">Khi bật, Vector nhìn theo bạn trên bàn: mặt luôn ở giữa khung hình. Bạn nghiêng trái hoặc phải thì robot xoay theo. Bạn lùi ra xa thì robot chạy lại gần hơn.</p>
+                <ul>
+                    <li data-i18n="follow.rule_both">Ưu tiên khuôn mặt. Nếu mất mặt nhưng vẫn thấy thân người, robot quay về phía người đó rồi bám mặt lại khi thấy mặt.</li>
+                    <li data-i18n="follow.rule_safe">Thấy mép bàn thì lùi lại. Có vật sát trước ngực thì lùi lại. Chỉ chạy tới khi đã thấy mặt và phía trước còn trống.</li>
+                    <li data-i18n="follow.rule_yield">Tạm dừng khi đang nghe lệnh, đang trò chuyện, đang phát nhạc hoặc đang làm show. Tắt đi theo thì khám phá và “đi dạo” giữ nguyên như cũ.</li>
+                    <li data-i18n="follow.rule_desk">Dùng trên bàn. Robot không đi theo khi đang trên đế sạc, bị nhấc lên, hoặc không thấy người trong vài giây.</li>
+                    <li data-i18n="follow.rule_bump">Khi đã tới gần và còn thấy mặt, lâu lâu robot dừng lại và rủ đập tay. Chỉ thấy thân người thì không rủ.</li>
+                </ul>
+                <p class="help-warn" data-i18n="follow.warn">Mặc định tắt. Bật hoặc tắt có hiệu lực ngay, không cần khởi động lại. Cần bản engine mới thì tính năng mới chạy.</p>
+            </div>
+            <div id="followPersonStatus" class="faces-status" style="display:none;"></div>
+            <div class="bot-opt-list">
+                <label><input type="radio" name="followPersonMode" value="off" checked onchange="setFollowPerson(false)"> <span data-i18n="follow.off">Tắt — không đi theo người</span></label>
+                <label><input type="radio" name="followPersonMode" value="on" onchange="setFollowPerson(true)"> <span data-i18n="follow.on">Bật — đi theo khi thấy người</span></label>
+            </div>
+            <div id="followView" class="follow-view" hidden>
+                <div class="follow-view-title" data-i18n="follow.view_title">Những gì robot đang thấy</div>
+                <div id="followCamBox" class="ft-cam" aria-label="Follow camera">
+                    <div class="ft-cam-placeholder" id="followCamPlaceholder"><span data-i18n="follow.cam_wait">Đang mở camera…</span></div>
+                    <img id="followCamImg" class="ft-cam-img" alt="" hidden>
+                    <canvas id="followOverlay" class="ft-overlay" width="640" height="360" aria-hidden="true"></canvas>
+                </div>
+                <div class="follow-now" aria-live="polite">
+                    <div><span data-i18n="follow.sees_lbl">Robot thấy</span>: <b id="followSeesVal">—</b></div>
+                    <div><span data-i18n="follow.does_lbl">Robot làm</span>: <b id="followDoesVal">—</b></div>
+                </div>
+                <div class="follow-flow-title" data-i18n="follow.flow_title">Diễn biến</div>
+                <ol id="followFlow" class="follow-flow"></ol>
             </div>
         </div>
 
@@ -2527,6 +2566,7 @@
     <script src="js/battery.js"></script>
     <script src="js/whats-new.js"></script>
     <script src="js/face-greet.js"></script>
+    <script src="js/follow-person.js"></script>
     <script src="js/self-control-resume.js"></script>
     <script src="js/silence-prompt.js"></script>
     <script src="js/freq.js"></script>

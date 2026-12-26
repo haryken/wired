@@ -3604,6 +3604,38 @@ input[type="text"] {
     font-size: 12px;
 }
 
+.follow-view {
+    margin-top: 16px;
+}
+
+.follow-view-title,
+.follow-flow-title {
+    margin: 0 0 8px;
+    font-weight: 600;
+}
+
+.follow-now {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.follow-flow {
+    margin: 8px 0 0;
+    padding-left: 22px;
+    color: #ddd;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.follow-flow li.follow-flow-now {
+    color: #fde68a;
+}
+
 /* bot settings (WirePod-style) */
 
 small.sub {

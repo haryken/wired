@@ -33,7 +33,8 @@ function ftCamStop() {
         img.hidden = true;
     }
     if (ph) ph.hidden = false;
-    fetch('/api/mods/Control/stop_cam', { method: 'POST' }).catch(() => {});
+    // Follow and Control wait on this promise before they open the shared camera stream.
+    window.wireosCamStop = fetch('/api/mods/Control/stop_cam', { method: 'POST' }).catch(() => {});
 }
 
 function ftDrawOverlay(snap) {

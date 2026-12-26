@@ -23,6 +23,10 @@ function activateSection(target) {
     if (prevId === '#freetime' && target !== '#freetime' && typeof ftOnHide === 'function') {
         ftOnHide();
     }
+    // The follow page holds the only camera stream while it is open.
+    if (prevId === '#botsettings' && target !== '#botsettings' && typeof followViewStop === 'function') {
+        followViewStop();
+    }
     if (target === '#freetime' && typeof ftOnShow === 'function') {
         ftOnShow();
     }

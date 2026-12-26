@@ -318,6 +318,8 @@ function showBotSettingsHome() {
     });
     document.querySelectorAll('.bot-nav-item').forEach((el) => el.classList.remove('active'));
     if (typeof stimStop === 'function') stimStop();
+    // Leaving bot settings must release the shared camera used by the follow view.
+    if (typeof followViewStop === 'function') followViewStop();
     const root = document.getElementById('botsettings');
     if (root) root.classList.remove('botsettings-drill');
 }
@@ -397,6 +399,8 @@ function showBotSection(id) {
         if (typeof loadWeatherSettings === 'function') loadWeatherSettings();
     }
     if (id === 'bot-facegreet' && typeof loadFaceGreet === 'function') loadFaceGreet();
+    if (id !== 'bot-follow' && typeof followViewStop === 'function') followViewStop();
+    if (id === 'bot-follow' && typeof loadFollowPerson === 'function') loadFollowPerson();
     if (id === 'bot-selfctrl' && typeof loadSelfControlResume === 'function') loadSelfControlResume();
     if ((id === 'bot-dns' || id === 'bot-network') && typeof loadDnsSettings === 'function') loadDnsSettings();
     if (id === 'bot-clock') {
