@@ -298,13 +298,26 @@ func readMasterVolumeFromDisk() int {
 	if err != nil {
 		return 1 // default LOW-ish; don't force mute on read error
 	}
-	var doc struct {
-		MasterVolume int `json:"master_volume"`
+	// On-robot JSON nests settings under "jdoc". A flat unmarshal succeeds
+	// with master_volume 0 and boots the speaker muted even when the saved
+	// level is not mute.
+	if strings.Contains(string(b), `"jdoc"`) {
+		var wrap struct {
+			Jdoc struct {
+				MasterVolume *int `json:"master_volume"`
+			} `json:"jdoc"`
+		}
+		if err := json.Unmarshal(b, &wrap); err == nil && wrap.Jdoc.MasterVolume != nil {
+			return *wrap.Jdoc.MasterVolume
+		}
 	}
-	if err := json.Unmarshal(b, &doc); err != nil {
-		return 1
+	var flat struct {
+		MasterVolume *int `json:"master_volume"`
 	}
-	return doc.MasterVolume
+	if err := json.Unmarshal(b, &flat); err == nil && flat.MasterVolume != nil {
+		return *flat.MasterVolume
+	}
+	return 1
 }
 
 func getEyeColorSetting() (eyeColorSettingResponse, error) {
