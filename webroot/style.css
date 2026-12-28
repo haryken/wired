@@ -1078,6 +1078,85 @@ body.nav-drawer-open {
     box-shadow: 0 0 12px rgba(34, 211, 238, 0.08);
 }
 
+.quick-intro {
+    text-align: left;
+    color: #ccc;
+    font-size: 14px;
+    line-height: 1.45;
+    margin: 0 0 10px;
+}
+
+.quick-filter {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 44px;
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid #444;
+    background: #1a1a1a;
+    color: #fff;
+    font-size: 15px;
+}
+
+.quick-status {
+    min-height: 1.3em;
+    margin: 0 0 12px;
+    text-align: left;
+    font-size: 14px;
+    color: #bbb;
+}
+
+.quick-status.ok { color: #86efac; }
+.quick-status.bad { color: #fca5a5; }
+
+.quick-group {
+    text-align: left;
+    margin: 0 0 14px;
+}
+
+.quick-group h3 {
+    margin: 0 0 8px;
+    font-size: 1.02rem;
+    color: #c4a0ff;
+}
+
+.quick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+}
+
+.quick-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-height: 84px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid #3a3a3a;
+    background: #232323;
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+}
+
+.quick-btn strong {
+    font-size: 14px;
+    line-height: 1.25;
+}
+
+.quick-btn span {
+    font-size: 12px;
+    line-height: 1.35;
+    color: #bdbdbd;
+}
+
+.quick-btn:hover {
+    border-color: rgba(34, 211, 238, 0.55);
+}
+
 .voice-group {
     text-align: left;
     background: #1e1e1e;

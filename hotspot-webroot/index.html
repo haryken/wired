@@ -133,6 +133,10 @@
                 <span class="bot-ico" aria-hidden="true">👀</span>
                 <span data-i18n="bot.follow">Đi theo người</span>
             </button>
+            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-wallyidle')">
+                <span class="bot-ico" aria-hidden="true">✨</span>
+                <span data-i18n="bot.wallyidle">Hành vi lúc rảnh</span>
+            </button>
             <button type="button" class="bot-nav-item" onclick="showBotSection('bot-selfctrl')">
                 <span class="bot-ico" aria-hidden="true">🎬</span>
                 <span data-i18n="bot.selfctrl">Self-control</span>
@@ -202,8 +206,16 @@
                 <ol>
                     <li data-i18n="eyes.help1">Chọn preset (gồm Cầu vồng / Đỏ) — đổi ngay.</li>
                     <li data-i18n="eyes.help2" data-i18n-html="1">Hoặc dùng <b>màu tùy chỉnh</b>: kéo thanh / chọn ô màu rồi Áp dụng.</li>
+                    <li data-i18n="eyes.help3">Kiểu mắt đổi cỡ mắt và scanline. Màu mắt đang chọn được giữ nguyên. Đổi xong khoảng một giây thì mắt trên robot đổi.</li>
                 </ol>
             </div>
+            <h4 data-i18n="eyes.style">Kiểu mắt</h4>
+            <div id="eyeStyleStatus" class="faces-status" style="display:none;"></div>
+            <div class="bot-opt-list">
+                <label><input type="radio" name="eyeStyle" value="wireos" checked onchange="setEyeStyle('wireos')"> <span data-i18n="eyes.style_wireos">Mắt WireOS hiện tại</span></label>
+                <label><input type="radio" name="eyeStyle" value="wally" onchange="setEyeStyle('wally')"> <span data-i18n="eyes.style_wally">Mắt kiểu WallyOS</span></label>
+            </div>
+            <hr class="smallhr">
             <div class="bot-opt-list">
                 <label><input type="radio" name="eye" value="0" onchange="setEyePresetVal(0)"> <span data-i18n="eye.teal">Xanh ngọc</span></label>
                 <label><input type="radio" name="eye" value="1" onchange="setEyePresetVal(1)"> <span data-i18n="eye.orange">Cam</span></label>
@@ -870,6 +882,24 @@
                 </div>
                 <div class="follow-flow-title" data-i18n="follow.flow_title">Diễn biến</div>
                 <ol id="followFlow" class="follow-flow"></ol>
+            </div>
+        </div>
+
+        <div id="bot-wallyidle" class="bot-section" style="display:none;">
+            <h3>✨ <span data-i18n="sec.wallyidle">Hành vi lúc rảnh</span></h3>
+            <div class="help-box">
+                <p data-i18n="wallyidle.help">Khi bật, lúc rảnh robot thỉnh thoảng tự diễn thêm: ngửi quanh, tuần tra, tìm kho báu, ngân nga, mơ màng, hắt hơi, nấc, vươn vai, và khi thấy mặt thì ú òa, xấu hổ, khen, xin bế. Hiếm khi nó tự chơi rắn trên mặt.</p>
+                <ul>
+                    <li data-i18n="wallyidle.rule_keep">Khám phá, nhìn quanh, đập tay, giữ cube, lệnh thoại, follow, chạm và phản ứng cũ vẫn còn. Các đoạn mới chỉ xen vào lúc rảnh.</li>
+                    <li data-i18n="wallyidle.rule_listen">Hắt hơi xong robot nghe vài giây “bless you”. Nấc xong robot nghe “boo”.</li>
+                    <li data-i18n="wallyidle.rule_follow">Follow đang bật thì các đoạn rảnh này không chạy.</li>
+                </ul>
+                <p class="help-warn" data-i18n="wallyidle.warn">Mặc định bật. Bật hoặc tắt có hiệu lực trong khoảng một giây, không cần khởi động lại.</p>
+            </div>
+            <div id="wallyFreeplayStatus" class="faces-status" style="display:none;"></div>
+            <div class="bot-opt-list">
+                <label><input type="radio" name="wallyFreeplayMode" value="on" checked onchange="setWallyFreeplay(true)"> <span data-i18n="wallyidle.on">Bật — tự diễn lúc rảnh</span></label>
+                <label><input type="radio" name="wallyFreeplayMode" value="off" onchange="setWallyFreeplay(false)"> <span data-i18n="wallyidle.off">Tắt — giữ free play như cũ</span></label>
             </div>
         </div>
 

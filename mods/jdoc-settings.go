@@ -96,6 +96,35 @@ func (m *JdocSettings) HTTP(w http.ResponseWriter, r *http.Request) {
 			vars.HTTPError(w, r, err.Error())
 			return
 		}
+	case "getWallyFreeplay":
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]bool{"enabled": readWallyFreeplay()})
+		return
+	case "setWallyFreeplay":
+		on := strings.TrimSpace(r.FormValue("enabled"))
+		if on != "1" && on != "0" && on != "true" && on != "false" {
+			vars.HTTPError(w, r, "enabled must be 1 or 0")
+			return
+		}
+		if err := writeWallyFreeplay(on == "1" || on == "true"); err != nil {
+			vars.HTTPError(w, r, err.Error())
+			return
+		}
+	case "getEyeStyle":
+		style := readEyeStyle()
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"style": style})
+		return
+	case "setEyeStyle":
+		style := strings.TrimSpace(r.FormValue("style"))
+		if style != "wireos" && style != "wally" {
+			vars.HTTPError(w, r, "style must be wireos or wally")
+			return
+		}
+		if err := writeEyeStyle(style); err != nil {
+			vars.HTTPError(w, r, err.Error())
+			return
+		}
 	case "getEyeColor":
 		ec, err := getEyeColorSetting()
 		if err != nil {
@@ -173,6 +202,52 @@ func (m *JdocSettings) HTTP(w http.ResponseWriter, r *http.Request) {
 		vars.HTTPError(w, r, "404 not found")
 	}
 	vars.HTTPSuccess(w, r)
+}
+
+const wallyFreeplayPath = "/data/data/com.anki.victor/persistent/wireos/wally_freeplay"
+
+// readWallyFreeplay returns the saved switch. A missing file means the free-play moments are on.
+func readWallyFreeplay() bool {
+	data, err := os.ReadFile(wallyFreeplayPath)
+	if err != nil {
+		return true
+	}
+	v := strings.TrimSpace(string(data))
+	return v != "0" && v != "off"
+}
+
+func writeWallyFreeplay(on bool) error {
+	if err := os.MkdirAll("/data/data/com.anki.victor/persistent/wireos", 0755); err != nil {
+		return err
+	}
+	val := "0\n"
+	if on {
+		val = "1\n"
+	}
+	return os.WriteFile(wallyFreeplayPath, []byte(val), 0644)
+}
+
+const eyeStylePath = "/data/data/com.anki.victor/persistent/wireos/eye_style"
+
+// readEyeStyle returns the saved eye style. Missing or unknown files mean the current WireOS eyes.
+func readEyeStyle() string {
+	data, err := os.ReadFile(eyeStylePath)
+	if err != nil {
+		return "wireos"
+	}
+	if strings.TrimSpace(string(data)) == "wally" {
+		return "wally"
+	}
+	return "wireos"
+}
+
+// writeEyeStyle saves wireos or wally. vic-anim rereads the file about once a second.
+// This does not change the robot eye color.
+func writeEyeStyle(style string) error {
+	if err := os.MkdirAll("/data/data/com.anki.victor/persistent/wireos", 0755); err != nil {
+		return err
+	}
+	return os.WriteFile(eyeStylePath, []byte(style+"\n"), 0644)
 }
 
 func setLocation(location string) error {

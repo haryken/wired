@@ -5,11 +5,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cài đặt robot</title>
+    <style>
+        html,body{margin:0;background:#050505;color:#fff;font-family:Arial,sans-serif}
+        [hidden]{display:none!important}
+        .nav-drawer,.nav-backdrop,.nav-select-wrap{display:none}
+        @media (max-width:768px){.site-nav{display:none}}
+        @media (min-width:769px){.nav-burger,.nav-drawer,.nav-backdrop{display:none}}
+    </style>
     <link rel="icon" type="image/svg+xml" href="vector-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="vector-logo-32.png">
     <link rel="apple-touch-icon" href="vector-logo-128.png">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="chess.css">
+    <link rel="stylesheet" href="chess.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="chess.css"></noscript>
 </head>
 
 <body>
@@ -132,6 +140,7 @@
                 <option value="#aud" data-i18n="nav.aud">Cập nhật OS</option>
                 <option value="#xiaozhi" data-i18n="nav.xiaozhi">AI giao tiếp</option>
                 <option value="#voice" data-i18n="nav.voice">Lệnh thoại</option>
+                <option value="#quick" data-i18n="nav.quick">Hành động nhanh</option>
                 <option value="#control" data-i18n="nav.control">Điều khiển</option>
                 <option value="#freetime" data-i18n="nav.freetime">Thời gian tự do</option>
                 <option value="#games" data-i18n="nav.games">Trò chơi</option>
@@ -156,6 +165,10 @@
             <button type="button" data-target="#voice">
                 <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg></span>
                 <span class="nav-label" data-i18n="nav.voice">Lệnh thoại</span>
+            </button>
+            <button type="button" data-target="#quick">
+                <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L4 14h7l-1 8 10-14h-7l1-6z"/></svg></span>
+                <span class="nav-label" data-i18n="nav.quick">Hành động nhanh</span>
             </button>
             <button type="button" data-target="#control">
                 <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 12h4M8 10v4M15.5 11h.01M18.5 13h.01"/><path d="M7 7h10a4 4 0 0 1 3.6 5.7l-1.3 2.6A3 3 0 0 1 16.6 17H7.4a3 3 0 0 1-2.7-1.7L3.4 12.7A4 4 0 0 1 7 7z"/></svg></span>
@@ -274,6 +287,10 @@
                 <span class="bot-ico" aria-hidden="true">👀</span>
                 <span data-i18n="bot.follow">Đi theo người</span>
             </button>
+            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-wallyidle')">
+                <span class="bot-ico" aria-hidden="true">✨</span>
+                <span data-i18n="bot.wallyidle">Hành vi lúc rảnh</span>
+            </button>
             <button type="button" class="bot-nav-item" onclick="showBotSection('bot-selfctrl')">
                 <span class="bot-ico" aria-hidden="true">🎬</span>
                 <span data-i18n="bot.selfctrl">Self-control</span>
@@ -343,8 +360,16 @@
                 <ol>
                     <li data-i18n="eyes.help1">Chọn preset (gồm Cầu vồng / Đỏ) — đổi ngay.</li>
                     <li data-i18n="eyes.help2" data-i18n-html="1">Hoặc dùng <b>màu tùy chỉnh</b>: kéo thanh / chọn ô màu rồi Áp dụng.</li>
+                    <li data-i18n="eyes.help3">Kiểu mắt đổi cỡ mắt và scanline. Màu mắt đang chọn được giữ nguyên. Đổi xong khoảng một giây thì mắt trên robot đổi.</li>
                 </ol>
             </div>
+            <h4 data-i18n="eyes.style">Kiểu mắt</h4>
+            <div id="eyeStyleStatus" class="faces-status" style="display:none;"></div>
+            <div class="bot-opt-list">
+                <label><input type="radio" name="eyeStyle" value="wireos" checked onchange="setEyeStyle('wireos')"> <span data-i18n="eyes.style_wireos">Mắt WireOS hiện tại</span></label>
+                <label><input type="radio" name="eyeStyle" value="wally" onchange="setEyeStyle('wally')"> <span data-i18n="eyes.style_wally">Mắt kiểu WallyOS</span></label>
+            </div>
+            <hr class="smallhr">
             <div class="bot-opt-list">
                 <label><input type="radio" name="eye" value="0" onchange="setEyePresetVal(0)"> <span data-i18n="eye.teal">Xanh ngọc</span></label>
                 <label><input type="radio" name="eye" value="1" onchange="setEyePresetVal(1)"> <span data-i18n="eye.orange">Cam</span></label>
@@ -1011,6 +1036,24 @@
                 </div>
                 <div class="follow-flow-title" data-i18n="follow.flow_title">Diễn biến</div>
                 <ol id="followFlow" class="follow-flow"></ol>
+            </div>
+        </div>
+
+        <div id="bot-wallyidle" class="bot-section" style="display:none;">
+            <h3>✨ <span data-i18n="sec.wallyidle">Hành vi lúc rảnh</span></h3>
+            <div class="help-box">
+                <p data-i18n="wallyidle.help">Khi bật, lúc rảnh robot thỉnh thoảng tự diễn thêm: ngửi quanh, tuần tra, tìm kho báu, ngân nga, mơ màng, hắt hơi, nấc, vươn vai, và khi thấy mặt thì ú òa, xấu hổ, khen, xin bế. Hiếm khi nó tự chơi rắn trên mặt.</p>
+                <ul>
+                    <li data-i18n="wallyidle.rule_keep">Khám phá, nhìn quanh, đập tay, giữ cube, lệnh thoại, follow, chạm và phản ứng cũ vẫn còn. Các đoạn mới chỉ xen vào lúc rảnh.</li>
+                    <li data-i18n="wallyidle.rule_listen">Hắt hơi xong robot nghe vài giây “bless you”. Nấc xong robot nghe “boo”.</li>
+                    <li data-i18n="wallyidle.rule_follow">Follow đang bật thì các đoạn rảnh này không chạy.</li>
+                </ul>
+                <p class="help-warn" data-i18n="wallyidle.warn">Mặc định bật. Bật hoặc tắt có hiệu lực trong khoảng một giây, không cần khởi động lại.</p>
+            </div>
+            <div id="wallyFreeplayStatus" class="faces-status" style="display:none;"></div>
+            <div class="bot-opt-list">
+                <label><input type="radio" name="wallyFreeplayMode" value="on" checked onchange="setWallyFreeplay(true)"> <span data-i18n="wallyidle.on">Bật — tự diễn lúc rảnh</span></label>
+                <label><input type="radio" name="wallyFreeplayMode" value="off" onchange="setWallyFreeplay(false)"> <span data-i18n="wallyidle.off">Tắt — giữ free play như cũ</span></label>
             </div>
         </div>
 
@@ -1878,6 +1921,9 @@
                     <li data-i18n="voice.misc_p9">Giơ tay lên / hands up / né đạn (Hands-UP + SFX EMO)</li>
                     <li data-i18n="voice.misc_p10">Múa lân / lion dance (mặt lân + nhảy + nhạc 30s)</li>
                     <li data-i18n="voice.misc_p11">Merry Christmas / nhạc merry christmas (mắt live + FX + nhạc ~42s)</li>
+                    <li data-i18n="voice.misc_p12">Trò chơi Wally: xúc xắc, đồng xu, oẳn tù tì, đập tay, laser, lại tay, giả chết, beatbox, hẹn giờ</li>
+                    <li data-i18n="voice.misc_p13">Miền Tây / how does the wild west sound · Công thức 1 / how does formula one sound · Xấu thế nào / how bad are you</li>
+                    <li data-i18n="voice.misc_p14">Tự hủy / initiate self-destruct / self-destruct</li>
                 </ul>
             </div>
 
@@ -1890,6 +1936,10 @@
                     <li data-i18n="voice.shows_p3" data-i18n-html="1"><b>Giơ tay lên</b> — “giơ tay lên”, “né đạn”, “put your hands up”, “hands up”, “hand up” (+ SFX EMO)</li>
                     <li data-i18n="voice.shows_p4" data-i18n-html="1"><b>Múa lân</b> — “múa lân”, “múa lân đi”, “lion dance” (mặt lân + nhảy + nhạc 30s)</li>
                     <li data-i18n="voice.shows_p5" data-i18n-html="1"><b>Merry Christmas</b> — “merry christmas”, “nhạc merry christmas”, “christmas song” (mắt live đổi màu + quả châu + nhạc ~42s)</li>
+                    <li data-i18n="voice.shows_p6" data-i18n-html="1"><b>Trò chơi</b> — “đổ xúc xắc”, “tung đồng xu”, “oẳn tù tì”, “đập tay”, “quả cầu tiên tri”, “thi nhìn”, “giả chết”, “beatbox”</li>
+                    <li data-i18n="voice.shows_p7" data-i18n-html="1"><b>Thêm</b> — “lại tay tôi”, “chơi laser”, “trốn tìm”, “cổ vũ”, “sinh nhật”, “đứng im”, “hôn”, “bless you”, “boo”, “sủa”, “meo”, “tập thể dục”, “ăn nhẹ”, “chúc mọi người ngủ ngon”, “hẹn giờ 5 phút”</li>
+                    <li data-i18n="voice.shows_p8" data-i18n-html="1"><b>Wally show</b> — “miền tây”, “how does the wild west sound”, “công thức 1”, “how does formula one sound”, “xấu thế nào”, “how bad are you”</li>
+                    <li data-i18n="voice.shows_p9" data-i18n-html="1"><b>Tự hủy</b> — “tự hủy”, “initiate self-destruct”, “self-destruct” (đếm ngược giả, rồi nói đùa)</li>
                 </ul>
                 <p class="help-warn" style="margin-top:8px;" data-i18n="voice.shows_warn" data-i18n-html="1">Thêm show tương tự: cập nhật bảng này trên <code>:8080</code> (<code>webroot/index.html</code>).</p>
             </div>
@@ -1945,6 +1995,10 @@
                     <li>put your hands up · hands up · hand up</li>
                     <li>lion dance · liondance · múa lân</li>
                     <li>merry christmas · christmas song · nhạc merry christmas</li>
+                    <li>roll dice · flip a coin · rock paper scissors · high five · magic 8 ball · play dead · beatbox</li>
+                    <li>come to my hand · laser · hide and seek · cheer for me · happy birthday · freeze · kiss · bless you · boo</li>
+                    <li>be a dog · be a cat · workout · snack · goodnight everyone · set a timer for · reminder</li>
+                    <li>how does the wild west sound · how does formula one sound · how bad are you · initiate self-destruct</li>
                 </ul>
             </div>
 
@@ -1956,9 +2010,20 @@
                     <li><b>Hands up</b> — put your hands up / hands up / hand up</li>
                     <li><b>Lion dance</b> — lion dance / liondance / múa lân / múa lân đi</li>
                     <li><b>Merry Christmas</b> — merry christmas / christmas song / nhạc merry christmas</li>
+                    <li><b>Wally games</b> — roll dice / flip a coin / rock paper scissors / high five / magic 8 ball / staring contest / play dead / beatbox</li>
+                    <li><b>Wally tricks</b> — come to my hand / laser / hide and seek / cheer for me / happy birthday / freeze / kiss / bless you / boo / be a dog / be a cat / workout / snack / goodnight everyone / reminder</li>
+                    <li><b>Wally shows</b> — how does the wild west sound / how does formula one sound / how bad are you / initiate self-destruct</li>
                 </ul>
             </div>
         </div>
+    </div>
+
+    <div id="quick" class="container mod-section tab-content">
+        <h2 data-i18n="quick.h2">Hành động nhanh</h2>
+        <p class="quick-intro" data-i18n="quick.intro">Mỗi nút gửi một intent và robot làm ngay. Dòng dưới nút mô tả robot sẽ làm gì.</p>
+        <input id="quickActionFilter" class="quick-filter" type="search" data-i18n-placeholder="quick.filter" placeholder="Tìm hành động">
+        <p id="quickActionStatus" class="quick-status" data-i18n="quick.idle">Bấm một nút để thử.</p>
+        <div id="quickActionList"></div>
     </div>
 
     <div id="control" class="container mod-section tab-content">
@@ -2368,6 +2433,71 @@
         <h2 data-i18n="news.h2">✨ Tính năng mới</h2>
         <p class="bot-intro" data-i18n="news.intro">Những gì vừa thêm vào robot, mới nhất ở trên. Bấm nút trong từng mục để tới chỗ cài đặt.</p>
         <div class="news-list">
+            <section class="news-card" data-added="2026-12-28">
+                <div class="news-head">
+                    <h3 class="news-title">💥 <span data-i18n="news.selfdestruct_title">Tự hủy — Self-destruct</span></h3>
+                    <span class="news-meta"><span class="news-new" hidden data-i18n="news.badge_new">Mới</span><time class="news-date" datetime="2026-12-28"></time></span>
+                </div>
+                <p class="news-where" data-i18n="news.selfdestruct_where">Lệnh thoại · AI giao tiếp / Vosk</p>
+                <ul class="news-points">
+                    <li data-i18n="news.selfdestruct_p1" data-i18n-html="1">Nói với AI: <b>tự hủy</b> hoặc <b>initiate self-destruct</b>. Đây là trò đùa, robot không tự tắt.</li>
+                    <li data-i18n="news.selfdestruct_p2">Màn hình nháy cảnh báo, đếm ngược 10 giây, nói “It's been real.”, tắt như TV cũ rồi nổ. Sau đó robot ló mắt, cười, và nói “Just kidding!”.</li>
+                    <li data-i18n="news.selfdestruct_p3">Robot đứng yên chỗ đó, kể cả khi đang sạc. Tiếng theo âm lượng hệ thống.</li>
+                </ul>
+                <button type="button" class="news-go" onclick="newsGo('#voice')" data-i18n="news.selfdestruct_btn">Mở Lệnh thoại</button>
+            </section>
+            <section class="news-card" data-added="2026-12-28">
+                <div class="news-head">
+                    <h3 class="news-title">🤠 <span data-i18n="news.wallyshows_title">Miền Tây, Công thức 1, Xấu thế nào</span></h3>
+                    <span class="news-meta"><span class="news-new" hidden data-i18n="news.badge_new">Mới</span><time class="news-date" datetime="2026-12-28"></time></span>
+                </div>
+                <p class="news-where" data-i18n="news.wallyshows_where">Lệnh thoại · AI giao tiếp / Vosk</p>
+                <ul class="news-points">
+                    <li data-i18n="news.wallyshows_p1" data-i18n-html="1">Nói với AI: <b>miền tây</b> hoặc <b>how does the wild west sound</b>. Robot huýt sáo, nhảy, và hiện cao bồi trên sa mạc.</li>
+                    <li data-i18n="news.wallyshows_p2" data-i18n-html="1">Nói <b>công thức 1</b> hoặc <b>how does formula one sound</b>. Robot chạy tiếng xe F1, mắt đua, và vạch tốc độ phía sau mắt.</li>
+                    <li data-i18n="news.wallyshows_p3" data-i18n-html="1">Nói <b>xấu thế nào</b> hoặc <b>how bad are you</b>. Robot hiện mắt quỷ đỏ có sừng nhỏ và phát tiếng đi kèm.</li>
+                </ul>
+                <button type="button" class="news-go" onclick="newsGo('#voice')" data-i18n="news.wallyshows_btn">Mở Lệnh thoại</button>
+            </section>
+            <section class="news-card" data-added="2026-12-28">
+                <div class="news-head">
+                    <h3 class="news-title">✨ <span data-i18n="news.wallyidle_title">Hành vi lúc rảnh</span></h3>
+                    <span class="news-meta"><span class="news-new" hidden data-i18n="news.badge_new">Mới</span><time class="news-date" datetime="2026-12-28"></time></span>
+                </div>
+                <p class="news-where" data-i18n="news.wallyidle_where">Cài đặt bot → Hành vi lúc rảnh</p>
+                <ul class="news-points">
+                    <li data-i18n="news.wallyidle_p1">Lúc rảnh robot thỉnh thoảng tự ngửi quanh, tuần tra, tìm kho báu, ngân nga, mơ màng, hắt hơi, nấc hoặc vươn vai.</li>
+                    <li data-i18n="news.wallyidle_p2">Khi thấy mặt, đôi lúc nó ú òa, xấu hổ, khen, hoặc xin bế. Hiếm khi nó tự chơi rắn trên mặt.</li>
+                    <li data-i18n="news.wallyidle_p3">Công tắc nằm trong Cài đặt bot. Tắt thì free play trở lại như cũ. Mặc định bật.</li>
+                </ul>
+                <button type="button" class="news-go" onclick="newsGo('#botsettings', 'bot-wallyidle')" data-i18n="news.wallyidle_btn">Mở cài đặt hành vi lúc rảnh</button>
+            </section>
+            <section class="news-card" data-added="2026-12-27">
+                <div class="news-head">
+                    <h3 class="news-title">⚡ <span data-i18n="news.quick_title">Hành động nhanh</span></h3>
+                    <span class="news-meta"><span class="news-new" hidden data-i18n="news.badge_new">Mới</span><time class="news-date" datetime="2026-12-27"></time></span>
+                </div>
+                <p class="news-where" data-i18n="news.quick_where">Tab Hành động nhanh</p>
+                <ul class="news-points">
+                    <li data-i18n="news.quick_p1">Mỗi nút thử một intent. Bấm là robot làm luôn, không cần nói.</li>
+                    <li data-i18n="news.quick_p2">Dưới mỗi nút có mô tả ngắn: robot sẽ chào, chạy, chơi, hay đổi mắt.</li>
+                    <li data-i18n="news.quick_p3">Một số nút cần thêm điều kiện, ví dụ cube trong tầm nhìn hoặc bàn tay đưa ra.</li>
+                </ul>
+                <button type="button" class="news-go" onclick="newsGo('#quick')" data-i18n="news.quick_btn">Mở Hành động nhanh</button>
+            </section>
+            <section class="news-card" data-added="2026-12-27">
+                <div class="news-head">
+                    <h3 class="news-title">🎲 <span data-i18n="news.wally_title">Trò chơi và trò đùa</span></h3>
+                    <span class="news-meta"><span class="news-new" hidden data-i18n="news.badge_new">Mới</span><time class="news-date" datetime="2026-12-27"></time></span>
+                </div>
+                <p class="news-where" data-i18n="news.wally_where">Lệnh thoại · AI giao tiếp / Vosk</p>
+                <ul class="news-points">
+                    <li data-i18n="news.wally_p1" data-i18n-html="1">Nói với AI: <b>đổ xúc xắc</b>, <b>tung đồng xu</b>, <b>oẳn tù tì</b>, <b>đập tay</b>, <b>lại tay tôi</b>, <b>chơi laser</b>, <b>giả chết</b>, <b>beatbox</b>, <b>hẹn giờ 5 phút</b>.</li>
+                    <li data-i18n="news.wally_p2">Còn có đếm đến mười, quả cầu tiên tri, thi nhìn, trốn tìm, cổ vũ, sinh nhật, đứng im, hôn, bless you, boo, giả chó/mèo, tập thể dục, ăn nhẹ, và chúc mọi người ngủ ngon.</li>
+                    <li data-i18n="news.wally_p3">Chạm nhanh ba cái lên lưng thì robot cười vì nhột. Mặt biến mất rồi hiện lại thì robot nói Peekaboo. Nóng quá thì robot quạt và nghỉ.</li>
+                </ul>
+                <button type="button" class="news-go" onclick="newsGo('#voice')" data-i18n="news.wally_btn">Mở Lệnh thoại</button>
+            </section>
             <section class="news-card" data-added="2026-12-22">
                 <div class="news-head">
                     <h3 class="news-title">🎄 <span data-i18n="news.christmas_title">Merry Christmas — nhạc Giáng sinh</span></h3>
@@ -2559,40 +2689,41 @@
         <h2 data-i18n="restart.needed">Cần khởi động lại để áp dụng thay đổi.</h2>
         <input type="button" value="Khởi động lại" data-i18n-value="restart.btn" id="restartButton" onclick="RestartVic()">
     </div>
-    <script src="js/share-auth.js"></script>
-    <script src="js/i18n.js"></script>
-    <script src="js/help-popup.js"></script>
-    <script src="js/main.js"></script>
-    <script src="js/battery.js"></script>
-    <script src="js/whats-new.js"></script>
-    <script src="js/face-greet.js"></script>
-    <script src="js/follow-person.js"></script>
-    <script src="js/self-control-resume.js"></script>
-    <script src="js/silence-prompt.js"></script>
-    <script src="js/freq.js"></script>
-    <script src="js/wake-engine.js"></script>
-    <script src="js/wakeword-pv.js"></script>
-    <script src="js/auto-update.js"></script>
-    <script src="js/sensitivity-pv.js"></script>
-    <script src="js/jdoc-settings.js"></script>
-    <script src="js/dns-settings.js"></script>
-    <script src="js/weather-settings.js"></script>
-    <script src="js/time-settings.js"></script>
-    <script src="js/faces.js"></script>
-    <script src="js/photos.js"></script>
-    <script src="js/xiaozhi.js"></script>
-    <script src="js/openai.js"></script>
-    <script src="js/alexa.js"></script>
-    <script src="js/control.js"></script>
-    <script src="js/freetime.js"></script>
-    <script src="js/chess.js"></script>
-    <script src="js/games_extra.js"></script>
-    <script src="js/stim-stats.js"></script>
-    <script src="js/petting.js"></script>
-    <script src="js/journal-logs.js"></script>
-    <script src="js/wifi-mode.js"></script>
-    <script src="js/listen-mode.js"></script>
-    <script src="js/music-settings.js"></script>
+    <script defer src="js/share-auth.js"></script>
+    <script defer src="js/i18n.js"></script>
+    <script defer src="js/help-popup.js"></script>
+    <script defer src="js/main.js"></script>
+    <script defer src="js/battery.js"></script>
+    <script defer src="js/whats-new.js"></script>
+    <script defer src="js/face-greet.js"></script>
+    <script defer src="js/follow-person.js"></script>
+    <script defer src="js/self-control-resume.js"></script>
+    <script defer src="js/silence-prompt.js"></script>
+    <script defer src="js/freq.js"></script>
+    <script defer src="js/wake-engine.js"></script>
+    <script defer src="js/wakeword-pv.js"></script>
+    <script defer src="js/auto-update.js"></script>
+    <script defer src="js/sensitivity-pv.js"></script>
+    <script defer src="js/jdoc-settings.js"></script>
+    <script defer src="js/dns-settings.js"></script>
+    <script defer src="js/weather-settings.js"></script>
+    <script defer src="js/time-settings.js"></script>
+    <script defer src="js/faces.js"></script>
+    <script defer src="js/photos.js"></script>
+    <script defer src="js/xiaozhi.js"></script>
+    <script defer src="js/openai.js"></script>
+    <script defer src="js/alexa.js"></script>
+    <script defer src="js/control.js"></script>
+    <script defer src="js/freetime.js"></script>
+    <script defer src="js/chess.js"></script>
+    <script defer src="js/games_extra.js"></script>
+    <script defer src="js/stim-stats.js"></script>
+    <script defer src="js/petting.js"></script>
+    <script defer src="js/journal-logs.js"></script>
+    <script defer src="js/wifi-mode.js"></script>
+    <script defer src="js/listen-mode.js"></script>
+    <script defer src="js/music-settings.js"></script>
+    <script defer src="js/quick-actions.js"></script>
 </body>
 
 </html>

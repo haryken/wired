@@ -49,6 +49,7 @@ var EnabledMods []vars.Modification = []vars.Modification{
 	mods.NewPoker(),
 	mods.NewWebLocale(),
 	mods.NewDnsSettings(),
+	mods.NewQuickAction(),
 }
 
 func main() {
@@ -59,15 +60,9 @@ func main() {
 
 func startweb() {
 	fmt.Println("starting web at ports 80, 8080 (HTTP) and 8443 (HTTPS for mic)")
-	fs := http.FileServer(http.Dir("/etc/wired/webroot"))
 	mux := http.DefaultServeMux
 	// Root file server — InitMods already registered /api/mods/... on DefaultServeMux.
-	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
-		w.Header().Set("Pragma", "no-cache")
-		w.Header().Set("Expires", "0")
-		fs.ServeHTTP(w, r)
-	})
+	http.Handle("/", newStaticHandler("/etc/wired/webroot"))
 
 	startHTTPS(mux)
 

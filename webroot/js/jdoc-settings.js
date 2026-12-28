@@ -161,6 +161,90 @@ async function setMasterVolumeVal(level) {
     }
 }
 
+function eyeStyleStatus(msg) {
+    const el = document.getElementById('eyeStyleStatus');
+    if (!el) return;
+    el.style.display = msg ? 'block' : 'none';
+    el.textContent = msg || '';
+}
+
+function eyeStyleText(key, fallback) {
+    return (typeof t === 'function') ? t(key, fallback) : fallback;
+}
+
+function wallyFreeplayStatus(msg) {
+    const el = document.getElementById('wallyFreeplayStatus');
+    if (!el) return;
+    el.style.display = msg ? 'block' : 'none';
+    el.textContent = msg || '';
+}
+
+function wallyFreeplayText(key, fallback) {
+    return (typeof t === 'function') ? t(key, fallback) : fallback;
+}
+
+async function loadWallyFreeplay() {
+    try {
+        const res = await fetch('/api/mods/JdocSettings/getWallyFreeplay', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const on = !!(await res.json()).enabled;
+        document.querySelectorAll('input[name="wallyFreeplayMode"]').forEach((el) => {
+            el.checked = (el.value === 'on') === on;
+        });
+        wallyFreeplayStatus(on
+            ? wallyFreeplayText('wallyidle.st_on', 'Đang bật hành vi lúc rảnh.')
+            : wallyFreeplayText('wallyidle.st_off', 'Đang tắt. Free play giữ như cũ.'));
+    } catch (e) {
+        wallyFreeplayStatus(wallyFreeplayText('wallyidle.err', 'Lỗi đọc công tắc:') + ' ' + (e.message || e));
+    }
+}
+
+async function setWallyFreeplay(on) {
+    wallyFreeplayStatus(wallyFreeplayText('wallyidle.saving', 'Đang lưu…'));
+    try {
+        const res = await fetch('/api/mods/JdocSettings/setWallyFreeplay?' + new URLSearchParams({ enabled: on ? '1' : '0' }).toString());
+        if (!res.ok) {
+            const e = await res.json().catch(() => ({}));
+            throw new Error(e.message || ('HTTP ' + res.status));
+        }
+        await loadWallyFreeplay();
+    } catch (e) {
+        wallyFreeplayStatus(wallyFreeplayText('wallyidle.err_save', 'Lỗi lưu công tắc:') + ' ' + (e.message || e));
+        await loadWallyFreeplay();
+    }
+}
+
+async function loadEyeStyle() {
+    try {
+        const res = await fetch('/api/mods/JdocSettings/getEyeStyle', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const style = (await res.json()).style === 'wally' ? 'wally' : 'wireos';
+        document.querySelectorAll('input[name="eyeStyle"]').forEach((el) => {
+            el.checked = el.value === style;
+        });
+        eyeStyleStatus(style === 'wally'
+            ? eyeStyleText('eyes.style_on_wally', 'Đang dùng mắt kiểu WallyOS.')
+            : eyeStyleText('eyes.style_on_wireos', 'Đang dùng mắt WireOS hiện tại.'));
+    } catch (e) {
+        eyeStyleStatus(eyeStyleText('eyes.style_err', 'Lỗi đọc kiểu mắt:') + ' ' + (e.message || e));
+    }
+}
+
+async function setEyeStyle(style) {
+    eyeStyleStatus(eyeStyleText('eyes.style_saving', 'Đang đổi kiểu mắt…'));
+    try {
+        const res = await fetch('/api/mods/JdocSettings/setEyeStyle?' + new URLSearchParams({ style }).toString());
+        if (!res.ok) {
+            const e = await res.json().catch(() => ({}));
+            throw new Error(e.message || ('HTTP ' + res.status));
+        }
+        await loadEyeStyle();
+    } catch (e) {
+        eyeStyleStatus(eyeStyleText('eyes.style_err_save', 'Lỗi đổi kiểu mắt:') + ' ' + (e.message || e));
+        await loadEyeStyle();
+    }
+}
+
 async function getEyePreset() {
     try {
         const res = await fetch(`/api/mods/JdocSettings/getEyeColor`);
@@ -375,7 +459,10 @@ function showBotSection(id) {
         getMasterVolume();
         if (typeof xzLoadGain === 'function') xzLoadGain();
     }
-    if (id === 'bot-eyes') getEyePreset();
+    if (id === 'bot-eyes') {
+        getEyePreset();
+        loadEyeStyle();
+    }
     if (id === 'bot-wake' && typeof loadWakeEngine === 'function') loadWakeEngine();
     if (id === 'bot-sens' && typeof setSensitivity === 'function') setSensitivity();
     if (id === 'bot-locale' && typeof loadWakeLocale === 'function') loadWakeLocale();
@@ -401,6 +488,7 @@ function showBotSection(id) {
     if (id === 'bot-facegreet' && typeof loadFaceGreet === 'function') loadFaceGreet();
     if (id !== 'bot-follow' && typeof followViewStop === 'function') followViewStop();
     if (id === 'bot-follow' && typeof loadFollowPerson === 'function') loadFollowPerson();
+    if (id === 'bot-wallyidle') loadWallyFreeplay();
     if (id === 'bot-selfctrl' && typeof loadSelfControlResume === 'function') loadSelfControlResume();
     if ((id === 'bot-dns' || id === 'bot-network') && typeof loadDnsSettings === 'function') loadDnsSettings();
     if (id === 'bot-clock') {
