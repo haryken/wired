@@ -7,6 +7,7 @@ func TestPortalAPIAllowlist(t *testing.T) {
 		"/api/mods/JdocSettings/getVolume",
 		"/api/mods/Xiaozhi/get",
 		"/api/mods/Control/cam-stream",
+		"/api/mods/Bluetooth/status",
 		"/api/extra/restartvic",
 	}
 	for _, path := range allowed {

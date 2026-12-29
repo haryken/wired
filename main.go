@@ -50,6 +50,7 @@ var EnabledMods []vars.Modification = []vars.Modification{
 	mods.NewWebLocale(),
 	mods.NewDnsSettings(),
 	mods.NewQuickAction(),
+	mods.NewBluetoothSpeaker(),
 }
 
 func main() {

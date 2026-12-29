@@ -32,6 +32,7 @@ scripts = [
     "wakeword-pv.js",
     "sensitivity-pv.js",
     "jdoc-settings.js",
+    "bluetooth-speaker.js",
     "dns-settings.js",
     "weather-settings.js",
     "time-settings.js",

@@ -121,6 +121,10 @@
                 <span class="bot-ico" aria-hidden="true">🎵</span>
                 <span data-i18n="bot.music">Nhạc</span>
             </button>
+            <button type="button" class="bot-nav-item" onclick="showBotSection('bot-btspeaker')">
+                <span class="bot-ico" aria-hidden="true">🔊</span>
+                <span data-i18n="bot.btspeaker">Loa Bluetooth</span>
+            </button>
             <button type="button" class="bot-nav-item" onclick="showBotSection('bot-battery')">
                 <span class="bot-ico" aria-hidden="true">🔋</span>
                 <span data-i18n="bot.battery">Pin</span>
@@ -950,6 +954,62 @@
                 <button type="button" onclick="saveMusicSettings()">Lưu</button>
                 <button type="button" onclick="resetMusicServerUrl()">Về mặc định</button>
                 <button type="button" onclick="testMusicServer()">Thử server</button>
+            </div>
+        </div>
+
+        <div id="bot-btspeaker" class="bot-section" style="display:none;">
+            <h3>🔊 <span data-i18n="sec.btspeaker">Loa Bluetooth</span></h3>
+            <div class="help-box">
+                <strong data-i18n="common.howto">Cách dùng</strong>
+                <ol>
+                    <li data-i18n="bt.help1">Bật loa, đưa vào chế độ ghép nối, rồi bấm Quét.</li>
+                    <li data-i18n="bt.help2">Chọn loa trong danh sách. Robot lưu tối đa 5 loa trên máy, không lưu trên trình duyệt.</li>
+                    <li data-i18n="bt.help3">Chỉ tự kết nối lại loa đã chọn. Robot không tự ghép loa lạ.</li>
+                    <li data-i18n="bt.help4">Ngắt kết nối thì tạm dừng tự kết nối lại cho đến khi bạn bấm Kết nối, hoặc đến lần khởi động sau nếu đang bật tự kết nối.</li>
+                    <li data-i18n="bt.help5">Bấm Đổi tên để đặt tên dễ gọi cho loa. Bạn có thể bảo AI quét Bluetooth hoặc kết nối loa bằng tên đó.</li>
+                </ol>
+                <p class="help-warn" data-i18n="bt.help_audio">Khi loa Bluetooth đang kết nối, tiếng nói, nhạc và hoạt ảnh phát ở loa đó. Loa trong của robot tạm im. Mất kết nối thì tiếng quay lại loa trong.</p>
+            </div>
+            <div class="bt-panel">
+                <div id="btSpeakerCard" class="bt-card" data-state="idle">
+                    <div class="bt-card-ico" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+                    </div>
+                    <div class="bt-card-body" aria-live="polite">
+                        <div id="btSpeakerState" class="bt-card-state"><span class="bt-dot"></span><span id="btSpeakerStateText"></span></div>
+                        <div id="btSpeakerTitle" class="bt-card-title"></div>
+                        <div id="btSpeakerNote" class="bt-card-note"></div>
+                    </div>
+                    <button type="button" id="btSpeakerDisconnect" class="bt-btn bt-btn-ghost" onclick="btSpeakerDisconnect()" data-i18n="bt.disconnect" hidden>Ngắt kết nối</button>
+                </div>
+                <div id="btSpeakerStatus" class="bt-alert" role="status" hidden></div>
+
+                <label class="bt-toggle" for="btSpeakerAutoconnect">
+                    <span class="bt-toggle-text">
+                        <span data-i18n="bt.autoconnect">Tự kết nối lại loa đã chọn</span>
+                        <small data-i18n="bt.autoconnect_hint">Robot tự nối lại loa đã chọn khi loa ở gần.</small>
+                    </span>
+                    <input type="checkbox" id="btSpeakerAutoconnect" role="switch" onchange="btSpeakerSetAutoconnect(this.checked)">
+                    <span class="bt-switch" aria-hidden="true"></span>
+                </label>
+
+                <section class="bt-group">
+                    <div class="bt-group-head">
+                        <h4><span data-i18n="bt.saved_list">Loa đã lưu</span> <span id="btSpeakerSavedCount" class="bt-count"></span></h4>
+                    </div>
+                    <div id="btSpeakerSaved" class="bt-list"></div>
+                </section>
+
+                <section class="bt-group">
+                    <div class="bt-group-head">
+                        <h4 data-i18n="bt.found">Loa tìm thấy</h4>
+                        <div class="bt-actions">
+                            <button type="button" class="bt-btn bt-btn-ghost" onclick="loadBluetoothSpeaker()" data-i18n="common.refresh">Làm mới</button>
+                            <button type="button" id="btSpeakerScan" class="bt-btn bt-btn-primary" onclick="btSpeakerScan()"><span class="bt-spin" aria-hidden="true"></span><span data-i18n="bt.scan">Quét</span></button>
+                        </div>
+                    </div>
+                    <div id="btSpeakerFound" class="bt-list"></div>
+                </section>
             </div>
         </div>
 
@@ -1802,6 +1862,7 @@
     <script src="/portal-assets/js/wakeword-pv.js"></script>
     <script src="/portal-assets/js/sensitivity-pv.js"></script>
     <script src="/portal-assets/js/jdoc-settings.js"></script>
+    <script src="/portal-assets/js/bluetooth-speaker.js"></script>
     <script src="/portal-assets/js/dns-settings.js"></script>
     <script src="/portal-assets/js/weather-settings.js"></script>
     <script src="/portal-assets/js/time-settings.js"></script>

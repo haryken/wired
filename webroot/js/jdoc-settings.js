@@ -404,6 +404,7 @@ function showBotSettingsHome() {
     if (typeof stimStop === 'function') stimStop();
     // Leaving bot settings must release the shared camera used by the follow view.
     if (typeof followViewStop === 'function') followViewStop();
+    if (typeof bluetoothSpeakerLeave === 'function') bluetoothSpeakerLeave();
     const root = document.getElementById('botsettings');
     if (root) root.classList.remove('botsettings-drill');
 }
@@ -496,6 +497,8 @@ function showBotSection(id) {
         else if (typeof getTimezone === 'function') getTimezone();
     }
     if (id === 'bot-music' && typeof loadMusicSettings === 'function') loadMusicSettings();
+    if (id !== 'bot-btspeaker' && typeof bluetoothSpeakerLeave === 'function') bluetoothSpeakerLeave();
+    if (id === 'bot-btspeaker' && typeof loadBluetoothSpeaker === 'function') loadBluetoothSpeaker();
     if (id === 'bot-perf' && typeof GetCurrent === 'function') {
         GetCurrent('FreqChange').then((data) => {
             document.getElementsByName('frequency').forEach((rb) => {

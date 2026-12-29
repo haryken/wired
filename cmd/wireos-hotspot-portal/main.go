@@ -24,6 +24,7 @@ var portalAPIAllowlist = []string{
 	"/api/mods/Xiaozhi/",
 	"/api/mods/DnsSettings/",
 	"/api/mods/Control/",
+	"/api/mods/Bluetooth/",
 	"/api/extra/restartvic",
 }
 
