@@ -4941,6 +4941,19 @@ html[lang="zh"] .nav-drawer-list button.has-update::after {
     color: #e5e7eb;
 }
 
+.bt-toggle-text small.bt-mic-state {
+    margin-top: 6px;
+    color: #fbbf24;
+}
+
+.bt-toggle-text small.bt-mic-state.is-on {
+    color: #34d399;
+}
+
+.bt-toggle-text small.bt-mic-state[hidden] {
+    display: none;
+}
+
 .bt-toggle-text small {
     display: block;
     margin-top: 3px;

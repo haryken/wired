@@ -1147,6 +1147,16 @@
                     <span class="bt-switch" aria-hidden="true"></span>
                 </label>
 
+                <label class="bt-toggle" for="btSpeakerMic">
+                    <span class="bt-toggle-text">
+                        <span data-i18n="bt.mic">Dùng micro của tai nghe / thiết bị</span>
+                        <small data-i18n="bt.mic_hint">Bật: dùng micro của tai nghe hoặc thiết bị khi trò chuyện với AI. Nếu thiết bị không có micro, robot tự dùng micro của robot. Tắt: luôn dùng micro của robot như trước.</small>
+                        <small id="btSpeakerMicState" class="bt-mic-state" hidden></small>
+                    </span>
+                    <input type="checkbox" id="btSpeakerMic" role="switch" onchange="btSpeakerSetMic(this.checked)">
+                    <span class="bt-switch" aria-hidden="true"></span>
+                </label>
+
                 <section class="bt-group">
                     <div class="bt-group-head">
                         <h4><span data-i18n="bt.saved_list">Loa đã lưu</span> <span id="btSpeakerSavedCount" class="bt-count"></span></h4>

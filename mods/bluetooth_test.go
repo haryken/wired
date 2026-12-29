@@ -99,3 +99,23 @@ func TestBluetoothIPCPackHeader(t *testing.T) {
 		t.Fatal("bad magic")
 	}
 }
+
+func TestBluetoothMicDefaultsOffAndPersists(t *testing.T) {
+	m := NewBluetoothSpeaker()
+	m.path = filepath.Join(t.TempDir(), "bluetooth_speakers.json")
+	if m.store.Mic {
+		t.Fatal("mic should default to off")
+	}
+	m.store.Mic = true
+	if err := m.saveLocked(); err != nil {
+		t.Fatal(err)
+	}
+	loaded := NewBluetoothSpeaker()
+	loaded.path = m.path
+	if err := loaded.loadLocked(); err != nil {
+		t.Fatal(err)
+	}
+	if !loaded.store.Mic {
+		t.Fatal("mic setting was not saved")
+	}
+}

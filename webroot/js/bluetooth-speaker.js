@@ -139,6 +139,8 @@ function btSpeakerRender(data) {
     const key = lang + JSON.stringify(data);
     const autoEl = document.getElementById('btSpeakerAutoconnect');
     if (autoEl) autoEl.checked = !!data.autoconnect;
+    const micEl = document.getElementById('btSpeakerMic');
+    if (micEl) micEl.checked = !!data.mic;
     if (key === btSpeakerRenderKey) return;
     btSpeakerRenderKey = key;
 
@@ -180,6 +182,14 @@ function btSpeakerRender(data) {
     if (scanEl) {
         scanEl.classList.toggle('is-busy', !!data.scanning);
         scanEl.disabled = !data.daemon || !!data.scanning;
+    }
+    const micStateEl = document.getElementById('btSpeakerMicState');
+    if (micStateEl) {
+        micStateEl.hidden = !(data.mic && data.connected);
+        micStateEl.classList.toggle('is-on', !!data.mic_ready);
+        micStateEl.textContent = data.mic_ready
+            ? btT('bt.mic_ready', 'Thiết bị có micro. AI sẽ nghe qua micro của thiết bị.')
+            : btT('bt.mic_fallback', 'Chưa dùng được micro của thiết bị. Robot đang dùng micro của robot.');
     }
     const countEl = document.getElementById('btSpeakerSavedCount');
     if (countEl) countEl.textContent = speakers.length + '/5';
@@ -372,6 +382,14 @@ async function btSpeakerForget(addr) {
 async function btSpeakerSetAutoconnect(on) {
     try {
         btSpeakerRender(await btSpeakerFetch('autoconnect?on=' + (on ? '1' : '0'), { method: 'POST' }));
+    } catch (e) {
+        btSpeakerFail(btT('bt.save_err', 'Lỗi lưu:'), e);
+    }
+}
+
+async function btSpeakerSetMic(on) {
+    try {
+        btSpeakerRender(await btSpeakerFetch('mic?on=' + (on ? '1' : '0'), { method: 'POST' }));
     } catch (e) {
         btSpeakerFail(btT('bt.save_err', 'Lỗi lưu:'), e);
     }

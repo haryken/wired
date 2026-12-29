@@ -33,9 +33,11 @@ type bluetoothSpeaker struct {
 }
 
 type bluetoothStore struct {
-	Autoconnect bool               `json:"autoconnect"`
-	Selected    string             `json:"selected"`
-	Speakers    []bluetoothSpeaker `json:"speakers"`
+	Autoconnect bool `json:"autoconnect"`
+	// Mic lets AI chats listen through the connected device's microphone.
+	Mic      bool               `json:"mic"`
+	Selected string             `json:"selected"`
+	Speakers []bluetoothSpeaker `json:"speakers"`
 }
 
 // BluetoothSpeaker manages classic Bluetooth speakers from Bot Settings.
@@ -217,6 +219,8 @@ func (m *BluetoothSpeaker) HTTP(w http.ResponseWriter, r *http.Request) {
 		m.handleScan(w)
 	case strings.HasSuffix(path, "/autoconnect"):
 		m.handleAutoconnect(w, r)
+	case strings.HasSuffix(path, "/mic"):
+		m.handleMic(w, r)
 	case strings.HasSuffix(path, "/disconnect"):
 		m.handleDisconnect(w)
 	case strings.HasSuffix(path, "/rename"):
@@ -256,6 +260,8 @@ func (m *BluetoothSpeaker) writeStatus(w http.ResponseWriter) {
 		"name":        daemon.Name,
 		"error":       daemon.Error,
 		"autoconnect": store.Autoconnect,
+		"mic":         store.Mic,
+		"mic_ready":   daemon.Connected && bluetoothMicReady(),
 		"selected":    store.Selected,
 		"speakers":    speakers,
 		"found":       found,
@@ -356,6 +362,24 @@ func (m *BluetoothSpeaker) handleAutoconnect(w http.ResponseWriter, r *http.Requ
 	if on {
 		m.paused = false
 	}
+	err := m.saveLocked()
+	m.mu.Unlock()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	m.writeStatus(w)
+}
+
+func bluetoothMicReady() bool {
+	b, err := os.ReadFile("/tmp/wire-bt-mic-ready")
+	return err == nil && strings.TrimSpace(string(b)) == "1"
+}
+
+func (m *BluetoothSpeaker) handleMic(w http.ResponseWriter, r *http.Request) {
+	on := r.FormValue("on") == "1" || strings.EqualFold(r.FormValue("on"), "true")
+	m.mu.Lock()
+	m.store.Mic = on
 	err := m.saveLocked()
 	m.mu.Unlock()
 	if err != nil {
